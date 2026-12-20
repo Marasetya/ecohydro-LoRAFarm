@@ -2,482 +2,510 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>LoRA Farm — Hydroponic Telemetry & LoRa Console</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F6F5F0" />
+  <title>LoRA Farm — Pemantauan Kebun Pakcoy</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-canvas: #F6F5F0;
-      --bg-surface: #FFFFFF;
-      --bg-subtle: #EFECE6;
-      --ink-primary: #18231C;
-      --ink-secondary: #526057;
-      --ink-muted: #849188;
-      --accent-botanic: #1E4D36;
-      --accent-leaf: #2E7D52;
-      --border-hairline: #E2DFD7;
+      --canvas: #F6F5F0;
+      --surface: #FFFFFF;
+      --subtle: #EFECE6;
+      --ink: #18231C;
+      --ink-2: #4A574F;
+      --line: #DEDACF;
+      --accent: #1E4D36;
+      --accent-dark: #163A28;
+      --ok: #1E6B45;    --ok-bg: #E6F2EA;
+      --warn: #8A4B00;  --warn-bg: #FFF1D6;
+      --bad: #A32020;   --bad-bg: #FDE9E7;
+      --none: #4A574F;  --none-bg: #EFECE6;
     }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-canvas);
-      color: var(--ink-primary);
-      -webkit-font-smoothing: antialiased;
+      margin: 0;
+      font: 400 16px/1.5 Inter, system-ui, -apple-system, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
     }
-    .font-editorial {
-      font-family: 'Instrument Serif', Georgia, serif;
+    h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    :focus-visible { outline: 3px solid #4C9A73; outline-offset: 2px; }
+    .num { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--ink-2); font-size: 14px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+
+    /* Warna kondisi, dipakai bersama oleh badge, kartu, dan panel utama */
+    .t-ok { --tone: var(--ok); --tone-bg: var(--ok-bg); }
+    .t-warn { --tone: var(--warn); --tone-bg: var(--warn-bg); }
+    .t-bad { --tone: var(--bad); --tone-bg: var(--bad-bg); }
+    .t-none { --tone: var(--none); --tone-bg: var(--none-bg); }
+
+    /* Kepala halaman */
+    .top { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .top .wrap { display: flex; align-items: center; gap: 12px; min-height: 68px; }
+    .logo { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+    .top h1 { font-size: 17px; font-weight: 700; line-height: 1.3; }
+    .conn { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink-2); }
+    .conn i { width: 9px; height: 9px; border-radius: 50%; background: var(--tone); flex: none; }
+    .grow { flex: 1; min-width: 0; }
+
+    .btn { min-height: 44px; padding: 8px 18px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; font-size: 15px; background: var(--accent); color: #fff; }
+    .btn:hover:not(:disabled) { background: var(--accent-dark); }
+    .btn.quiet { background: var(--surface); color: var(--ink); border-color: var(--line); }
+    .btn.quiet:hover:not(:disabled) { background: var(--subtle); }
+
+    /* Navigasi: bilah bawah di HP, tab di layar lebar */
+    nav { position: fixed; inset: auto 0 0 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom); }
+    nav button { flex: 1; min-height: 64px; border: 0; background: none; color: var(--ink-2); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+    nav button[aria-current="page"] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+    nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    main.wrap { padding-top: 16px; }
+    .view { display: grid; gap: 16px; }
+    .view > * { min-width: 0; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+    .card h2 { font-size: 18px; font-weight: 700; }
+    .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+
+    /* Panel utama: kondisi kebun dan tindakan */
+    .hero { background: var(--tone-bg); border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent); border-radius: 14px; padding: 20px; }
+    .hero-top { display: flex; gap: 14px; align-items: flex-start; }
+    .hero-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--tone); color: #fff; display: grid; place-items: center; font-size: 24px; font-weight: 700; flex: none; }
+    .hero h2 { font-size: 24px; line-height: 1.25; font-weight: 700; color: var(--tone); text-wrap: balance; }
+    .issues { display: grid; gap: 12px; margin-top: 16px; }
+    .issue { background: var(--surface); border-radius: 10px; padding: 14px 16px; }
+    .issue h3 { font-size: 16px; font-weight: 700; }
+    .issue ol { margin-top: 8px; padding-left: 22px; }
+    .issue li + li { margin-top: 4px; }
+
+    /* Kartu pembacaan */
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .metric { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .metric:hover { border-color: var(--accent); }
+    .metric[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .metric .name { font-weight: 600; font-size: 15px; }
+    .metric .value { font-size: 32px; line-height: 1.1; font-weight: 700; }
+    .metric .value small { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+    .metric .foot { font-size: 13px; color: var(--ink-2); margin-top: auto; }
+    .badge { align-self: flex-start; display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--tone-bg); color: var(--tone); }
+    .is-stale { opacity: .45; }
+    .gauge { position: relative; height: 8px; border-radius: 4px; background: var(--subtle); margin: 4px 0; }
+    .gauge .zone { position: absolute; inset: 0 auto 0 0; background: #9CCBB0; border-radius: 4px; }
+    .gauge .mark { position: absolute; top: -4px; width: 6px; height: 16px; margin-left: -3px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+
+    .seg { display: inline-flex; background: var(--subtle); border-radius: 10px; padding: 4px; }
+    .seg button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 7px; background: none; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(24, 35, 28, .15); }
+    .chart-box { position: relative; height: 280px; }
+    .chart-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--ink-2); padding: 16px; }
+    .key { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .key i { width: 18px; height: 12px; border-radius: 3px; background: #D5EADD; flex: none; }
+
+    .devices { list-style: none; padding: 0; display: grid; }
+    .devices li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+    .devices li:first-child { border-top: 0; }
+    .devices .badge { align-self: center; text-align: right; }
+    details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+    details summary::after { content: "+"; margin-left: auto; font-size: 22px; font-weight: 400; }
+    details[open] summary::after { content: "−"; }
+    dt { font-weight: 600; margin-top: 10px; }
+    dd { color: var(--ink-2); }
+    code { font: 14px ui-monospace, Consolas, monospace; background: var(--subtle); padding: 1px 6px; border-radius: 5px; }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stats .card { padding: 14px; }
+    .stats strong { display: block; font-size: 20px; margin-top: 2px; }
+    .tools { display: flex; flex-wrap: wrap; gap: 10px; }
+    select, input { min-height: 46px; padding: 8px 12px; border: 1px solid #BDB8AB; border-radius: 10px; background: var(--surface); width: 100%; }
+    .tools select { width: auto; }
+    input:disabled { background: var(--subtle); color: var(--ink-2); }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+    .stack { display: grid; gap: 14px; }
+    .table-box { overflow: auto; max-height: 480px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--subtle); text-align: right; padding: 10px 14px; }
+    td { text-align: right; padding: 9px 14px; border-top: 1px solid var(--line); }
+    th:first-child, td:first-child { text-align: left; }
+    td.empty { text-align: center; padding: 36px 14px; color: var(--ink-2); }
+    .note { background: var(--tone-bg); color: var(--tone); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+    .doses { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    dialog { border: 0; border-radius: 16px; padding: 22px; width: min(400px, calc(100vw - 32px)); color: var(--ink); }
+    dialog::backdrop { background: rgba(24, 35, 28, .5); }
+    dialog h2 { font-size: 19px; margin-bottom: 6px; }
+    .actions { display: flex; gap: 10px; margin-top: 4px; }
+    .actions .btn { flex: 1; }
+    #toastBox { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 30; width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 15px; }
+    #toastBox.error { background: var(--bad); }
+
+    @media (min-width: 860px) {
+      body { padding-bottom: 40px; }
+      nav { position: static; max-width: 1080px; margin: 0 auto; padding: 0 8px; background: none; border: 0; gap: 8px; }
+      nav button { flex: none; flex-direction: row; min-height: 52px; padding: 0 16px; font-size: 15px; gap: 8px; }
+      nav button[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--accent); }
+      nav svg { width: 20px; height: 20px; }
+      .wrap { padding: 0 24px; }
+      .metrics, .stats, .doses { grid-template-columns: repeat(4, 1fr); }
+      .metric { padding: 18px; }
+      .metric .value { font-size: 38px; }
+      .hero { padding: 24px; }
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+      .fields { grid-template-columns: repeat(4, 1fr); }
+      #toastBox { bottom: 24px; }
     }
-    .font-mono-num {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
+    @media (max-width: 859px) {
+      .cols { display: grid; gap: 16px; }
+      .seg { display: flex; width: 100%; }
+      .seg button { flex: 1; padding: 0 4px; }
     }
-    .surface-card {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      box-shadow: 0 1px 2px rgba(24, 35, 28, 0.03);
-    }
-    .nav-pill-active {
-      background-color: var(--ink-primary);
-      color: #F6F5F0;
-    }
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: var(--bg-canvas); }
-    ::-webkit-scrollbar-thumb { background: #C8C3B8; border-radius: 9999px; }
   </style>
 </head>
-<body class="min-h-screen pb-16">
+<body>
 
-  <!-- Top Editorial Header -->
-  <header class="sticky top-0 z-30 bg-[#F6F5F0]/90 backdrop-blur-md border-b border-[#E2DFD7]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-[#1E4D36] text-[#F6F5F0] flex items-center justify-center font-editorial text-xl tracking-tight">
-          LF
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[#18231C]">LoRA Farm Hydroponics</h1>
-            <span class="hidden sm:inline-block text-[11px] font-mono-num px-2 py-0.5 rounded bg-[#EFECE6] text-[#526057] border border-[#E2DFD7]">
-              DFT-PAKCOY · 433MHz
-            </span>
-          </div>
-          <div class="flex items-center gap-2 text-xs text-[#526057]">
-            <span id="connDot" class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
-            <span id="connLabel">Inisialisasi tautan gateway...</span>
-          </div>
-        </div>
+  <header class="top">
+    <div class="wrap">
+      <div class="logo" aria-hidden="true">LF</div>
+      <div class="grow">
+        <h1>LoRA Farm Pakcoy</h1>
+        <div class="conn t-none" id="conn"><i></i><span id="connLabel">Menghubungkan...</span></div>
       </div>
-
-      <div class="flex items-center gap-2.5">
-        <span id="roleBadge" class="text-xs font-medium px-2.5 py-1 rounded-md bg-[#EFECE6] text-[#526057] border border-[#E2DFD7]">
-          Pengamat (Publik)
-        </span>
-        <button id="authBtn" onclick="handleAuthButton()" class="text-xs font-medium px-3.5 py-1.5 rounded-md bg-[#1E4D36] hover:bg-[#163A28] text-white transition">
-          Masuk Operator
-        </button>
-      </div>
+      <button id="authBtn" class="btn quiet" onclick="handleAuthButton()">Masuk</button>
     </div>
   </header>
 
-  <!-- Sub-Navigation & Telemetry Strip -->
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-5">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2DFD7]">
-      <nav class="inline-flex p-1 rounded-lg bg-[#EFECE6] border border-[#E2DFD7] self-start">
-        <button id="tab-dashboard" onclick="switchTab('dashboard')" class="nav-pill-active px-3.5 py-1.5 rounded-md text-xs font-medium transition">
-          Ringkasan Kebun
+  <nav aria-label="Menu utama">
+    <button id="tab-dashboard" aria-current="page" onclick="switchTab('dashboard')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 11C12 6 8 4 3 4c0 5 3 8 9 8M12 14c0-4 3-6 9-6 0 4-3 7-9 7" /></svg>Kondisi
+    </button>
+    <button id="tab-records" onclick="switchTab('records')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>Riwayat
+    </button>
+    <button id="tab-settings" onclick="switchTab('settings')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>Pengaturan
+    </button>
+  </nav>
+
+  <main class="wrap">
+
+    <!-- ==================== KONDISI ==================== -->
+    <section id="view-dashboard" class="view">
+
+      <div id="hero" class="hero t-none" aria-live="polite">
+        <div class="hero-top">
+          <div class="hero-icon" id="heroIcon" aria-hidden="true">…</div>
+          <div>
+            <h2 id="heroTitle">Memuat data kebun</h2>
+            <p id="heroText">Menunggu pembacaan sensor.</p>
+          </div>
+        </div>
+        <div id="heroIssues" class="issues" hidden></div>
+      </div>
+
+      <div class="metrics">
+        <button class="metric t-none" id="card-ph" onclick="selectMetric('ph', true)">
+          <span class="name">Keasaman (pH)</span>
+          <span class="value num"><span id="val-ph">--</span></span>
+          <span class="badge" id="badge-ph">Memuat</span>
+          <span class="gauge" id="gauge-ph" aria-hidden="true"><i class="zone"></i><i class="mark" hidden></i></span>
+          <span class="foot num">Ideal <span id="target-ph-label">5.5–6.5</span></span>
         </button>
-        <button id="tab-records" onclick="switchTab('records')" class="px-3.5 py-1.5 rounded-md text-xs font-medium text-[#526057] hover:text-[#18231C] transition">
-          Arsip Data (CSV)
+        <button class="metric t-none" id="card-tds" onclick="selectMetric('tds', true)">
+          <span class="name">Nutrisi (TDS)</span>
+          <span class="value num"><span id="val-tds">--</span> <small>ppm</small></span>
+          <span class="badge" id="badge-tds">Memuat</span>
+          <span class="gauge" id="gauge-tds" aria-hidden="true"><i class="zone"></i><i class="mark" hidden></i></span>
+          <span class="foot num">Ideal <span id="target-tds-label">1050–1200</span> · <span style="white-space:nowrap">EC <span id="val-ec">--</span></span></span>
         </button>
-        <button id="tab-server" onclick="switchTab('server')" class="px-3.5 py-1.5 rounded-md text-xs font-medium text-[#526057] hover:text-[#18231C] transition">
-          Konfigurasi Gateway
+        <button class="metric t-none" id="card-water" onclick="selectMetric('water', true)">
+          <span class="name">Suhu air</span>
+          <span class="value num"><span id="val-water">--</span> <small>°C</small></span>
+          <span class="badge" id="badge-water">Memuat</span>
+          <span class="gauge" id="gauge-water" aria-hidden="true"><i class="zone"></i><i class="mark" hidden></i></span>
+          <span class="foot num">Ideal paling tinggi 28</span>
         </button>
-      </nav>
-
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#526057]">
-        <div>
-          Endpoint: <code id="activeHostDisplay" class="font-mono-num text-[11px] text-[#18231C] bg-[#EFECE6] px-1.5 py-0.5 rounded">Vercel Proxy</code>
-        </div>
-        <div>
-          Sinkronisasi: <span id="lastUpdateText" class="font-mono-num text-[#18231C]">--:--:--</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
-
-    <!-- ==================== VIEW 1: RINGKASAN KEBUN ==================== -->
-    <section id="view-dashboard" class="space-y-6">
-
-      <!-- Banner Diagnostik Agronomi (Keterkaitan Antar-Parameter) -->
-      <div id="agronomyBanner" class="surface-card rounded-xl p-4 sm:p-5 border-l-4 border-l-[#1E4D36] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] font-mono-num uppercase tracking-wider text-[#1E4D36] font-semibold">Analisis Agronomi Pakcoy</span>
-            <span id="agronomyStatusPill" class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">Kondisi Optimal</span>
-          </div>
-          <p id="agronomyAdviceText" class="text-sm text-[#18231C] leading-relaxed">
-            Keseimbangan pH larutan dan kepekatan ion nutrisi berada pada rentang penyerapan optimal akar pakcoy. Laju transpirasi terpantau stabil.
-          </p>
-        </div>
-        <div class="shrink-0 flex sm:flex-col items-end justify-between border-t sm:border-t-0 pt-2 sm:pt-0 border-[#E2DFD7]">
-          <span class="text-[11px] text-[#849188]">Topologi Node</span>
-          <span id="nodeTopologyBadge" class="text-xs font-mono-num font-medium text-[#18231C]">ESP32 #1 (LoRa TX) → GW #2</span>
-        </div>
+        <button class="metric t-none" id="card-air" onclick="selectMetric('air', true)">
+          <span class="name">Suhu udara</span>
+          <span class="value num"><span id="val-air">--</span> <small>°C</small></span>
+          <span class="badge" id="badge-air">Memuat</span>
+          <span class="foot num">Kelembapan <span id="val-humidity">--</span>%</span>
+        </button>
       </div>
 
-      <!-- Grid Metrik Utama (Diselaraskan 100% dengan Wiring Sensor Fisik) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-
-        <!-- 1. Kadar pH Larutan -->
-        <div class="surface-card rounded-xl p-5 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-[#526057]">Keasaman Larutan (pH)</span>
-            <span id="badge-ph" class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">IDEAL</span>
-          </div>
-          <div class="my-3">
-            <span id="val-ph" class="font-mono-num text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231C]">6.15</span>
-            <span class="text-xs text-[#849188] ml-1">pH</span>
-          </div>
-          <div class="pt-2.5 border-t border-[#E2DFD7] flex items-center justify-between text-[11px] text-[#526057]">
-            <span>Sensor BNC · GPIO34</span>
-            <span class="font-mono-num">Target <span id="target-ph-label">5.8–6.5</span></span>
-          </div>
-        </div>
-
-        <!-- 2. Kepekatan Nutrisi (TDS & EC) -->
-        <div class="surface-card rounded-xl p-5 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-[#526057]">Kepekatan Nutrisi (TDS)</span>
-            <span id="badge-tds" class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">IDEAL</span>
-          </div>
-          <div class="my-3">
-            <span id="val-tds" class="font-mono-num text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231C]">980</span>
-            <span class="text-xs text-[#849188] ml-1">ppm</span>
-          </div>
-          <div class="pt-2.5 border-t border-[#E2DFD7] flex items-center justify-between text-[11px] text-[#526057]">
-            <span>EC: <strong id="val-ec" class="font-mono-num text-[#18231C]">1.96</strong> mS/cm</span>
-            <span class="font-mono-num">Target <span id="target-tds-label">850–1150</span></span>
-          </div>
-        </div>
-
-        <!-- 3. Suhu Air & Iklim Mikro (DS18B20 + DHT22) -->
-        <div class="surface-card rounded-xl p-5 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-[#526057]">Suhu Air & Udara GH</span>
-            <span id="badge-temp" class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-[#EFECE6] text-[#18231C] border border-[#E2DFD7]">STABIL</span>
-          </div>
-          <div class="my-3 flex items-baseline gap-3">
-            <div>
-              <span id="val-water-temp" class="font-mono-num text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231C]">25.4</span>
-              <span class="text-xs text-[#849188]">°C air</span>
-            </div>
-            <div class="text-xs text-[#526057] border-l border-[#E2DFD7] pl-3">
-              <div>Udara <strong id="val-air-temp" class="font-mono-num text-[#18231C]">28.2</strong>°C</div>
-              <div>RH <strong id="val-humidity" class="font-mono-num text-[#18231C]">68</strong>%</div>
-            </div>
-          </div>
-          <div class="pt-2.5 border-t border-[#E2DFD7] flex items-center justify-between text-[11px] text-[#526057]">
-            <span>DS18B20 + DHT22</span>
-            <span class="font-mono-num">DO Aman &lt;28°C</span>
-          </div>
-        </div>
-
-        <!-- 4. Tautan Nirkabel LoRa (Layer 2 Health) -->
-        <div class="surface-card rounded-xl p-5 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-[#526057]">Tautan LoRa Ra-02</span>
-            <span id="badge-lora" class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">KUAT</span>
-          </div>
-          <div class="my-3">
-            <span id="val-rssi" class="font-mono-num text-3xl sm:text-4xl font-semibold tracking-tight text-[#18231C]">-64</span>
-            <span class="text-xs text-[#849188] ml-1">dBm</span>
-          </div>
-          <div class="pt-2.5 border-t border-[#E2DFD7] flex items-center justify-between text-[11px] text-[#526057]">
-            <span>SX1278 · 433 MHz</span>
-            <span class="font-mono-num">Payload &lt;65B</span>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Grafik Perubahan Temporal -->
-      <div class="surface-card rounded-xl p-5 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="card" id="chartCard">
+        <div class="head">
           <div>
-            <h2 class="text-base font-semibold text-[#18231C]">Analisis Perubahan Temporal Larutan</h2>
-            <p class="text-xs text-[#526057]">Rekam jejak fluktuasi pH dan kepekatan nutrisi (TDS) pada tandon DFT</p>
+            <h2 id="chartTitle">Perubahan keasaman (pH)</h2>
+            <p class="muted num" id="chartSummary">Ketuk kartu di atas untuk mengganti grafik.</p>
           </div>
-          <div class="inline-flex rounded-lg bg-[#EFECE6] p-1 border border-[#E2DFD7]">
-            <button onclick="loadChartHistory('1h')" id="btn-range-1h" class="px-3 py-1 text-xs font-medium rounded-md bg-[#18231C] text-white">1 Jam</button>
-            <button onclick="loadChartHistory('6h')" id="btn-range-6h" class="px-3 py-1 text-xs font-medium rounded-md text-[#526057] hover:text-[#18231C]">6 Jam</button>
-            <button onclick="loadChartHistory('24h')" id="btn-range-24h" class="px-3 py-1 text-xs font-medium rounded-md text-[#526057] hover:text-[#18231C]">24 Jam</button>
+          <div class="seg" role="group" aria-label="Rentang waktu grafik">
+            <button data-range="1h" aria-pressed="true" onclick="loadChartHistory('1h')">1 jam</button>
+            <button data-range="6h" aria-pressed="false" onclick="loadChartHistory('6h')">6 jam</button>
+            <button data-range="24h" aria-pressed="false" onclick="loadChartHistory('24h')">24 jam</button>
+            <button data-range="7d" aria-pressed="false" onclick="loadChartHistory('7d')">7 hari</button>
           </div>
         </div>
-        <div class="h-64 sm:h-72 w-full">
-          <canvas id="telemetryChart"></canvas>
+        <div class="chart-box">
+          <canvas id="telemetryChart" role="img" aria-label="Grafik riwayat sensor"></canvas>
+          <p id="chartMessage" class="chart-msg">Memuat riwayat sensor...</p>
         </div>
+        <p class="key muted" id="chartKey"><i></i>Area hijau adalah batas ideal</p>
       </div>
 
-      <!-- Panel Operasi & Kalibrasi (Khusus Operator / Admin) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-        <!-- Kolom Kiri: Perintah Aktuator RPC (7 Kolom) -->
-        <div class="lg:col-span-7 surface-card rounded-xl p-5 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 class="text-base font-semibold text-[#18231C]">Kendali Dosing & Aktuator (Downlink RPC)</h2>
-              <p class="text-xs text-[#526057]">Mengirim perintah satu arah dari web melalui Gateway menuju node kebun</p>
-            </div>
-            <span id="lockBadge1" class="text-[11px] font-medium px-2.5 py-1 rounded bg-[#EFECE6] text-[#526057] border border-[#E2DFD7]">
-              Terkunci (Publik)
-            </span>
-          </div>
-
-          <!-- Toggle Mode Topologi Perangkat Keras -->
-          <div class="p-3 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="text-[#526057]">Konfigurasi Aktuator Node #1:</span>
-            <select id="hardwareModeSelect" onchange="toggleHardwareMode()" class="admin-only-input bg-white border border-[#E2DFD7] rounded px-2.5 py-1 font-medium text-[#18231C] disabled:opacity-60" disabled>
-              <option value="full_actuator">Aktif (4 Pompa Peristaltik Terpasang)</option>
-              <option value="monitoring_only">Monitoring-Only (Tanpa Relay/Pompa)</option>
-            </select>
-          </div>
-
-          <div id="actuatorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button onclick="sendActuatorRpc('dose_ab', { duration_ms: 3000 })" class="admin-only-btn group p-3.5 rounded-lg bg-[#F6F5F0] hover:bg-[#1E4D36] border border-[#E2DFD7] text-left transition disabled:opacity-50 disabled:hover:bg-[#F6F5F0]" disabled>
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-[#18231C] group-hover:text-white">Injeksi Nutrisi AB Mix</span>
-                <span class="font-mono-num text-[11px] text-[#526057] group-hover:text-emerald-200">3.0 dtk</span>
-              </div>
-              <p class="text-[11px] text-[#526057] group-hover:text-emerald-100 mt-1">Menaikkan kepekatan TDS larutan</p>
-            </button>
-
-            <button onclick="sendActuatorRpc('dose_ph_down', { duration_ms: 2000 })" class="admin-only-btn group p-3.5 rounded-lg bg-[#F6F5F0] hover:bg-[#1E4D36] border border-[#E2DFD7] text-left transition disabled:opacity-50 disabled:hover:bg-[#F6F5F0]" disabled>
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-[#18231C] group-hover:text-white">Injeksi pH Down</span>
-                <span class="font-mono-num text-[11px] text-[#526057] group-hover:text-emerald-200">2.0 dtk</span>
-              </div>
-              <p class="text-[11px] text-[#526057] group-hover:text-emerald-100 mt-1">Menurunkan pH saat larutan terlalu basa</p>
-            </button>
-
-            <button onclick="sendActuatorRpc('dose_ph_up', { duration_ms: 2000 })" class="admin-only-btn group p-3.5 rounded-lg bg-[#F6F5F0] hover:bg-[#1E4D36] border border-[#E2DFD7] text-left transition disabled:opacity-50 disabled:hover:bg-[#F6F5F0]" disabled>
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-[#18231C] group-hover:text-white">Injeksi pH Up</span>
-                <span class="font-mono-num text-[11px] text-[#526057] group-hover:text-emerald-200">2.0 dtk</span>
-              </div>
-              <p class="text-[11px] text-[#526057] group-hover:text-emerald-100 mt-1">Menaikkan pH saat larutan terlalu asam</p>
-            </button>
-
-            <button onclick="sendActuatorRpc('dose_water', { duration_ms: 5000 })" class="admin-only-btn group p-3.5 rounded-lg bg-[#F6F5F0] hover:bg-[#1E4D36] border border-[#E2DFD7] text-left transition disabled:opacity-50 disabled:hover:bg-[#F6F5F0]" disabled>
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-[#18231C] group-hover:text-white">Pengenceran Air Baku</span>
-                <span class="font-mono-num text-[11px] text-[#526057] group-hover:text-emerald-200">5.0 dtk</span>
-              </div>
-              <p class="text-[11px] text-[#526057] group-hover:text-emerald-100 mt-1">Menurunkan TDS akibat penguapan siang</p>
-            </button>
-          </div>
-        </div>
-
-        <!-- Kolom Kanan: Ambang Batas Ideal (5 Kolom) -->
-        <div class="lg:col-span-5 surface-card rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+      <!-- Hanya tampil jika alat melaporkan pompa terpasang (node_mode = full_actuator) -->
+      <div class="card" id="doseCard" hidden>
+        <div class="head">
           <div>
-            <div class="flex items-start justify-between gap-2 mb-3">
-              <div>
-                <h2 class="text-base font-semibold text-[#18231C]">Parameter Target Pakcoy</h2>
-                <p class="text-xs text-[#526057]">Disimpan ke Shared Attributes ThingsBoard</p>
-              </div>
-              <span id="lockBadge2" class="text-[11px] font-medium px-2.5 py-1 rounded bg-[#EFECE6] text-[#526057] border border-[#E2DFD7]">
-                Terkunci
-              </span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[11px] font-medium text-[#526057] mb-1">pH Minimum</label>
-                <input id="inputTargetPhMin" type="number" step="0.1" value="5.8" class="admin-only-input font-mono-num w-full px-3 py-2 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-sm text-[#18231C] disabled:opacity-60" disabled />
-              </div>
-              <div>
-                <label class="block text-[11px] font-medium text-[#526057] mb-1">pH Maksimum</label>
-                <input id="inputTargetPhMax" type="number" step="0.1" value="6.5" class="admin-only-input font-mono-num w-full px-3 py-2 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-sm text-[#18231C] disabled:opacity-60" disabled />
-              </div>
-              <div>
-                <label class="block text-[11px] font-medium text-[#526057] mb-1">TDS Min (ppm)</label>
-                <input id="inputTargetTdsMin" type="number" step="10" value="850" class="admin-only-input font-mono-num w-full px-3 py-2 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-sm text-[#18231C] disabled:opacity-60" disabled />
-              </div>
-              <div>
-                <label class="block text-[11px] font-medium text-[#526057] mb-1">TDS Max (ppm)</label>
-                <input id="inputTargetTdsMax" type="number" step="10" value="1150" class="admin-only-input font-mono-num w-full px-3 py-2 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-sm text-[#18231C] disabled:opacity-60" disabled />
-              </div>
-            </div>
+            <h2>Dosis otomatis</h2>
+            <p class="muted" id="doseHint">Masuk sebagai operator untuk menjalankan pompa.</p>
           </div>
-
-          <button onclick="saveTargetAttributes()" class="admin-only-btn w-full py-2.5 rounded-lg bg-[#1E4D36] hover:bg-[#163A28] text-xs font-medium text-white transition disabled:opacity-50" disabled>
-            Sinkronkan Target ke Perangkat
-          </button>
         </div>
-
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 2: ARSIP DATA SENSOR & STATISTIK TEMPORAL ==================== -->
-    <section id="view-records" class="hidden space-y-5">
-
-      <!-- Ringkasan Statistik Temporal (Min / Rata-rata / Max) -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div class="surface-card rounded-xl p-4">
-          <span class="text-[11px] text-[#526057]">Rentang pH (Min – Max)</span>
-          <div id="stat-ph-range" class="font-mono-num text-lg font-semibold text-[#18231C] mt-1">-</div>
-        </div>
-        <div class="surface-card rounded-xl p-4">
-          <span class="text-[11px] text-[#526057]">Rata-rata TDS</span>
-          <div id="stat-tds-avg" class="font-mono-num text-lg font-semibold text-[#18231C] mt-1">-</div>
-        </div>
-        <div class="surface-card rounded-xl p-4">
-          <span class="text-[11px] text-[#526057]">Suhu Air Maksimum</span>
-          <div id="stat-wtemp-max" class="font-mono-num text-lg font-semibold text-[#18231C] mt-1">-</div>
-        </div>
-        <div class="surface-card rounded-xl p-4">
-          <span class="text-[11px] text-[#526057]">Total Sampel Tercatat</span>
-          <div id="stat-total-rows" class="font-mono-num text-lg font-semibold text-[#1E4D36] mt-1">0 baris</div>
+        <div class="doses">
+          <button class="btn quiet" data-dose="dose_ab" onclick="sendDose('dose_ab')">Nutrisi AB Mix</button>
+          <button class="btn quiet" data-dose="dose_water" onclick="sendDose('dose_water')">Air baku</button>
+          <button class="btn quiet" data-dose="dose_ph_up" onclick="sendDose('dose_ph_up')">pH Up</button>
+          <button class="btn quiet" data-dose="dose_ph_down" onclick="sendDose('dose_ph_down')">pH Down</button>
         </div>
       </div>
 
-      <div class="surface-card rounded-xl p-5 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-base font-semibold text-[#18231C]">Log Telemetri Historis LoRA Farm</h2>
-            <p class="text-xs text-[#526057]">Data mentah terstruktur dari database ThingsBoard siap olah untuk laporan</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="recordRangeSelect" onchange="fetchSensorRecords()" class="px-3 py-2 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-xs font-medium text-[#18231C]">
-              <option value="1h">1 Jam Terakhir</option>
-              <option value="6h">6 Jam Terakhir</option>
-              <option value="24h" selected>24 Jam Terakhir</option>
-              <option value="7d">7 Hari Terakhir</option>
-            </select>
-
-            <button onclick="fetchSensorRecords()" class="px-3 py-2 rounded-lg bg-[#EFECE6] hover:bg-[#E2DFD7] text-xs font-medium text-[#18231C] transition">
-              Muat Ulang
-            </button>
-
-            <button onclick="exportRecordsToCsv()" class="px-3.5 py-2 rounded-lg bg-[#1E4D36] hover:bg-[#163A28] text-xs font-medium text-white transition">
-              Unduh CSV
-            </button>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto rounded-lg border border-[#E2DFD7] max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-[#EFECE6] text-[#18231C] sticky top-0 z-10 border-b border-[#E2DFD7]">
-              <tr>
-                <th class="py-3 px-3.5 font-semibold">No</th>
-                <th class="py-3 px-3.5 font-semibold">Waktu (WIB)</th>
-                <th class="py-3 px-3.5 font-semibold">pH</th>
-                <th class="py-3 px-3.5 font-semibold">TDS (ppm)</th>
-                <th class="py-3 px-3.5 font-semibold">EC (mS/cm)</th>
-                <th class="py-3 px-3.5 font-semibold">Suhu Air (°C)</th>
-                <th class="py-3 px-3.5 font-semibold">Suhu Udara (°C)</th>
-                <th class="py-3 px-3.5 font-semibold">RH (%)</th>
-                <th class="py-3 px-3.5 font-semibold">RSSI (dBm)</th>
-              </tr>
-            </thead>
-            <tbody id="recordsTableBody" class="divide-y divide-[#E2DFD7] bg-white text-[#18231C]">
-              <tr>
-                <td colspan="9" class="py-10 text-center text-[#849188]">Memuat arsip telemetri dari server...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 3: KONFIGURASI GATEWAY & SERVER TB ==================== -->
-    <section id="view-server" class="hidden">
-      <div class="surface-card rounded-xl p-5 sm:p-6 max-w-2xl mx-auto space-y-5">
-        <div class="flex items-start justify-between gap-2 border-b border-[#E2DFD7] pb-4">
-          <div>
-            <h2 class="text-base font-semibold text-[#18231C]">Endpoint Server ThingsBoard</h2>
-            <p class="text-xs text-[#526057]">Pengaturan rute proxy antara Vercel dan instance ThingsBoard (Cloud maupun VM)</p>
-          </div>
-          <span id="lockBadge3" class="text-[11px] font-medium px-2.5 py-1 rounded bg-[#EFECE6] text-[#526057] border border-[#E2DFD7]">
-            Terkunci
-          </span>
-        </div>
-
-        <div class="p-3.5 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-xs text-[#526057] space-y-1.5">
-          <div class="font-semibold text-[#18231C]">Format Alamat yang Didukung:</div>
-          <ul class="list-disc list-inside space-y-1">
-            <li><strong>ThingsBoard Cloud:</strong> <code class="font-mono-num text-[#18231C]">https://thingsboard.cloud</code></li>
-            <li><strong>VM Lokal (Ngrok / Cloudflare Tunnel):</strong> <code class="font-mono-num text-[#18231C]">https://xxxx.trycloudflare.com</code></li>
-            <li><strong>IP Publik / VPS:</strong> <code class="font-mono-num text-[#18231C]">http://IP-SERVER:8080</code></li>
+      <div class="cols">
+        <div class="card">
+          <h2>Kondisi alat</h2>
+          <ul class="devices" style="margin-top:8px">
+            <li><span>Sensor pH</span><span class="badge t-none" id="dev-ph">Memuat</span></li>
+            <li><span>Sensor nutrisi (TDS)</span><span class="badge t-none" id="dev-tds">Memuat</span></li>
+            <li><span>Sensor suhu air</span><span class="badge t-none" id="dev-water">Memuat</span></li>
+            <li><span>Sensor suhu udara</span><span class="badge t-none" id="dev-air">Memuat</span></li>
+            <li><span>Sinyal radio <span class="muted num" id="rssiText"></span></span><span class="badge t-none" id="dev-lora">Memuat</span></li>
           </ul>
         </div>
 
-        <div class="space-y-4">
-          <div>
-            <label class="block text-xs font-medium text-[#18231C] mb-1.5">URL Host / IP ThingsBoard</label>
-            <input id="inputCustomTbHost" type="url" placeholder="https://thingsboard.cloud" class="admin-only-input font-mono-num w-full px-3.5 py-2.5 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-xs text-[#18231C] focus:border-[#1E4D36] focus:outline-none disabled:opacity-60" disabled />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#18231C] mb-1.5">Device ID ESP32 Gateway (Opsional)</label>
-            <input id="inputCustomDeviceId" type="text" placeholder="Kosongkan untuk memakai TB_DEVICE_ID bawaan Vercel" class="admin-only-input font-mono-num w-full px-3.5 py-2.5 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-xs text-[#18231C] focus:border-[#1E4D36] focus:outline-none disabled:opacity-60" disabled />
-          </div>
-
-          <div id="serverTestResult" class="hidden p-3 rounded-lg text-xs font-medium"></div>
-
-          <div class="flex flex-wrap gap-2.5 pt-1">
-            <button onclick="testAndSaveServerConfig()" class="admin-only-btn flex-1 py-2.5 px-4 rounded-lg bg-[#1E4D36] hover:bg-[#163A28] text-xs font-medium text-white transition disabled:opacity-50" disabled>
-              Uji Koneksi & Terapkan
-            </button>
-            <button onclick="resetServerConfig()" class="admin-only-btn py-2.5 px-4 rounded-lg bg-[#EFECE6] hover:bg-[#E2DFD7] text-xs font-medium text-[#18231C] transition disabled:opacity-50" disabled>
-              Kembalikan Default
-            </button>
-          </div>
+        <div class="card">
+          <h2>Bantuan</h2>
+          <details style="margin-top:8px">
+            <summary>Apa arti angka-angka ini?</summary>
+            <dl>
+              <dt>Keasaman (pH)</dt>
+              <dd>Menentukan mudah tidaknya akar menyerap nutrisi. Terlalu rendah berarti asam, terlalu tinggi berarti basa.</dd>
+              <dt>Nutrisi (TDS)</dt>
+              <dd>Kepekatan pupuk dalam air. Terlalu rendah berarti tanaman kurang makan, terlalu tinggi dapat merusak akar.</dd>
+              <dt>Suhu air</dt>
+              <dd>Air yang panas menyimpan lebih sedikit oksigen sehingga akar lebih mudah busuk.</dd>
+              <dt>Data terhenti</dt>
+              <dd>Alat berhenti mengirim data. Angka yang redup adalah pembacaan lama, jadi jangan dijadikan dasar tindakan.</dd>
+            </dl>
+          </details>
+          <details>
+            <summary>Cara kalibrasi sensor</summary>
+            <p class="muted">Dilakukan teknisi lewat Serial Monitor (115200 baud) pada alat pengirim.</p>
+            <dl>
+              <dt>pH</dt>
+              <dd>Celupkan probe ke larutan buffer pH 7, ketik <code>cal7</code>. Bilas, celupkan ke buffer pH 4, lalu ketik <code>cal4</code>.</dd>
+              <dt>TDS</dt>
+              <dd>Celupkan probe ke larutan standar, lalu ketik nilainya, misalnya <code>caltds 1000</code>.</dd>
+              <dt>Periksa hasil</dt>
+              <dd>Ketik <code>show</code>.</dd>
+            </dl>
+          </details>
         </div>
       </div>
     </section>
 
+    <!-- ==================== RIWAYAT ==================== -->
+    <section id="view-records" class="view" hidden>
+      <div class="card">
+        <div class="head" style="margin-bottom:0">
+          <div>
+            <h2>Riwayat pembacaan</h2>
+            <p class="muted" id="recordNote">Pilih rentang waktu.</p>
+          </div>
+          <div class="tools">
+            <select id="recordRangeSelect" aria-label="Rentang waktu riwayat" onchange="fetchSensorRecords()">
+              <option value="1h">1 jam terakhir</option>
+              <option value="6h">6 jam terakhir</option>
+              <option value="24h" selected>24 jam terakhir</option>
+              <option value="7d">7 hari terakhir</option>
+            </select>
+            <button class="btn" onclick="exportRecordsToCsv()">Unduh CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats num">
+        <div class="card"><span class="muted">pH terendah – tertinggi</span><strong id="stat-ph-range">-</strong></div>
+        <div class="card"><span class="muted">Rata-rata nutrisi</span><strong id="stat-tds-avg">-</strong></div>
+        <div class="card"><span class="muted">Suhu air tertinggi</span><strong id="stat-wtemp-max">-</strong></div>
+        <div class="card"><span class="muted">Jumlah baris</span><strong id="stat-total-rows">0</strong></div>
+      </div>
+
+      <div class="table-box" tabindex="0" aria-label="Tabel riwayat pembacaan">
+        <table class="num">
+          <thead>
+            <tr><th>Waktu (WIB)</th><th>pH</th><th>TDS (ppm)</th><th>EC (mS/cm)</th><th>Suhu air (°C)</th><th>Suhu udara (°C)</th><th>Kelembapan (%)</th><th>Sinyal (dBm)</th></tr>
+          </thead>
+          <tbody id="recordsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== PENGATURAN ==================== -->
+    <section id="view-settings" class="view" hidden>
+      <div class="note t-none" id="settingsLock">Pengaturan hanya dapat diubah oleh operator. Tekan <strong>Masuk</strong> di kanan atas.</div>
+
+      <form class="card" onsubmit="saveTargetAttributes(event)">
+        <h2>Batas ideal pakcoy</h2>
+        <p class="muted">Dipakai untuk menilai kondisi kebun di halaman ini. Layar pada alat memakai batasnya sendiri, jadi perubahan di sini tidak mengubah status di alat.</p>
+        <div class="fields">
+          <div><label for="inputTargetPhMin">pH terendah</label><input id="inputTargetPhMin" class="admin-only" type="number" step="0.1" min="0" max="14" value="5.5" required disabled /></div>
+          <div><label for="inputTargetPhMax">pH tertinggi</label><input id="inputTargetPhMax" class="admin-only" type="number" step="0.1" min="0" max="14" value="6.5" required disabled /></div>
+          <div><label for="inputTargetTdsMin">TDS terendah (ppm)</label><input id="inputTargetTdsMin" class="admin-only" type="number" step="10" min="0" value="1050" required disabled /></div>
+          <div><label for="inputTargetTdsMax">TDS tertinggi (ppm)</label><input id="inputTargetTdsMax" class="admin-only" type="number" step="10" min="0" value="1200" required disabled /></div>
+        </div>
+        <button class="btn admin-only" disabled>Simpan batas ideal</button>
+      </form>
+
+      <div class="card" id="noPumpNote">
+        <h2>Dosis otomatis</h2>
+        <p class="muted">Belum tersedia karena alat di kebun hanya memantau dan tidak melaporkan adanya pompa. Nutrisi, pH, dan air ditambahkan secara manual mengikuti petunjuk di halaman Kondisi.</p>
+      </div>
+
+      <details class="card">
+        <summary>Sambungan server (untuk teknisi)</summary>
+        <div class="stack" style="margin-top:10px">
+          <p class="muted">Server yang dipakai: <code id="activeHostDisplay">-</code></p>
+          <div><label for="inputCustomTbHost">Alamat ThingsBoard</label><input id="inputCustomTbHost" class="admin-only" type="url" placeholder="https://thingsboard.cloud" disabled /></div>
+          <div><label for="inputCustomDeviceId">Device ID (opsional)</label><input id="inputCustomDeviceId" class="admin-only" type="text" placeholder="Kosongkan untuk memakai bawaan" disabled /></div>
+          <div id="serverTestResult" class="note" hidden></div>
+          <div class="tools">
+            <button class="btn admin-only" onclick="testAndSaveServerConfig()" disabled>Uji dan simpan</button>
+            <button class="btn quiet admin-only" onclick="resetServerConfig()" disabled>Kembalikan bawaan</button>
+          </div>
+        </div>
+      </details>
+    </section>
   </main>
 
-  <!-- Modal Login Operator -->
-  <div id="loginModal" class="fixed inset-0 z-50 hidden bg-[#18231C]/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="surface-card rounded-xl p-6 w-full max-w-sm shadow-xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-semibold text-[#18231C]">Autentikasi Operator Kebun</h3>
-        <button onclick="closeLoginModal()" class="text-[#849188] hover:text-[#18231C] text-sm">✕</button>
+  <dialog id="loginModal" aria-labelledby="loginTitle">
+    <form class="stack" onsubmit="submitAdminLogin(event)">
+      <div>
+        <h2 id="loginTitle">Masuk sebagai operator</h2>
+        <p class="muted">Diperlukan hanya untuk mengubah pengaturan. Berlaku 8 jam.</p>
       </div>
-      <form onsubmit="submitAdminLogin(event)" class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-medium text-[#526057] mb-1">Username</label>
-          <input id="loginUsername" type="text" required placeholder="AdminGH" class="w-full px-3 py-2 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-sm text-[#18231C] focus:border-[#1E4D36] focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-[#526057] mb-1">Password</label>
-          <input id="loginPassword" type="password" required placeholder="••••••••" class="w-full px-3 py-2 rounded-lg bg-[#F6F5F0] border border-[#E2DFD7] text-sm text-[#18231C] focus:border-[#1E4D36] focus:outline-none" />
-        </div>
-        <p id="loginErrorText" class="hidden text-xs text-red-700"></p>
-        <button type="submit" id="loginSubmitBtn" class="w-full py-2.5 rounded-lg bg-[#1E4D36] hover:bg-[#163A28] text-xs font-medium text-white transition">
-          Masuk ke Konsol Kontrol
-        </button>
-      </form>
-    </div>
-  </div>
+      <div><label for="loginUsername">Nama pengguna</label><input id="loginUsername" autocomplete="username" autocapitalize="none" required /></div>
+      <div><label for="loginPassword">Kata sandi</label><input id="loginPassword" type="password" autocomplete="current-password" required /></div>
+      <p id="loginErrorText" class="note t-bad" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" class="btn quiet" onclick="document.getElementById('loginModal').close()">Batal</button>
+        <button id="loginSubmitBtn" class="btn">Masuk</button>
+      </div>
+    </form>
+  </dialog>
 
-  <!-- Toast Minimalis -->
-  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-xs px-4 py-3 rounded-lg bg-[#18231C] text-[#F6F5F0] text-xs font-medium shadow-lg"></div>
+  <dialog id="doseModal" aria-labelledby="doseTitle">
+    <form method="dialog" class="stack">
+      <div>
+        <h2 id="doseTitle"></h2>
+        <p id="doseText"></p>
+      </div>
+      <div class="actions">
+        <button class="btn quiet" value="cancel">Batal</button>
+        <button class="btn" value="ok">Jalankan pompa</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toastBox" role="status" hidden></div>
 
   <script>
+    const $ = (id) => document.getElementById(id);
+
+    // Node mengirim tiap 30 detik (LORA_SEND_MS); basi berarti sekitar 4 paket berturut-turut hilang.
+    const STALE_AFTER_MS = 2 * 60 * 1000;
+    const POLL_MS = 10 * 1000;
+    const CHART_REFRESH_MS = 60 * 1000;
+    const WATER_TEMP_MAX = 28;
+    const DOSE_COOLDOWN_MS = 60 * 1000;
+
     let adminToken = sessionStorage.getItem('ecohydro_admin_token') || '';
     let customTbHost = localStorage.getItem('ecohydro_custom_tb_host') || '';
     let customDeviceId = localStorage.getItem('ecohydro_custom_device_id') || '';
-    let telemetryChart = null;
+    let lastTelemetry = {};
+    let newestTs = null;
+    let connError = '';
+    let loaded = false;
+    let lastHeroKey = '';
     let currentRecords = [];
+    let recordInterval = 0;
+    let telemetryChart = null;
+    let chart = { metric: 'ph', range: '1h', rows: null, interval: 0, error: false, request: 0 };
+    let doseLockedUntil = 0;
+    let toastTimer = 0;
 
+    // Nilai bawaan sama dengan PH_MIN/PH_MAX/TDS_MIN/TDS_MAX di firmware pemancar,
+    // diganti oleh Shared Attributes ThingsBoard jika tersedia
+    let activeTargets = { target_ph_min: 5.5, target_ph_max: 6.5, target_tds_min: 1050, target_tds_max: 1200 };
+
+    // zone: [batas bawah, batas atas] ideal (null = tidak ada batas); scale: ujung batang pada kartu
+    const METRICS = {
+      ph: { title: 'Perubahan keasaman (pH)', field: 'ph', unit: '', digits: 2, pad: 0.5, scale: () => [4, 9], zone: () => [activeTargets.target_ph_min, activeTargets.target_ph_max] },
+      tds: { title: 'Perubahan nutrisi (TDS)', field: 'tds', unit: ' ppm', digits: 0, pad: 100, scale: () => [0, activeTargets.target_tds_max * 1.6], zone: () => [activeTargets.target_tds_min, activeTargets.target_tds_max] },
+      water: { title: 'Perubahan suhu air', field: 'water_temp', unit: ' °C', digits: 1, pad: 2, scale: () => [15, 35], zone: () => [null, WATER_TEMP_MAX] },
+      air: { title: 'Perubahan suhu udara', field: 'air_temp', unit: ' °C', digits: 1, pad: 2, scale: null, zone: () => null },
+    };
+
+    const WIB = { timeZone: 'Asia/Jakarta' };
+    const fmtDateTime = (ts) => new Date(ts).toLocaleString('id-ID', {
+      ...WIB, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    const fmtTime = (ts) => new Date(ts).toLocaleTimeString('id-ID', { ...WIB, hour: '2-digit', minute: '2-digit' });
+    const fmtDay = (ts) => new Date(ts).toLocaleDateString('id-ID', { ...WIB, day: 'numeric', month: 'short' });
+
+    function formatAge(ms) {
+      const seconds = Math.max(0, Math.floor(ms / 1000));
+      if (seconds < 60) return `${seconds} detik`;
+      const minutes = Math.floor(seconds / 60);
+      if (minutes < 60) return `${minutes} menit`;
+      const hours = Math.floor(minutes / 60);
+      return hours < 48 ? `${hours} jam` : `${Math.floor(hours / 24)} hari`;
+    }
+
+    function setTone(el, tone) {
+      el.classList.remove('t-ok', 't-warn', 't-bad', 't-none');
+      el.classList.add(`t-${tone}`);
+    }
+
+    function setBadge(id, [text, tone]) {
+      $(id).textContent = text;
+      setTone($(id), tone);
+    }
+
+    function showToast(msg, isError = false) {
+      const box = $('toastBox');
+      box.textContent = msg;
+      box.className = isError ? 'error' : '';
+      box.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => (box.hidden = true), 4500);
+    }
+
+    function switchTab(tabName) {
+      ['dashboard', 'records', 'settings'].forEach((name) => {
+        $(`view-${name}`).hidden = name !== tabName;
+        if (name === tabName) $(`tab-${name}`).setAttribute('aria-current', 'page');
+        else $(`tab-${name}`).removeAttribute('aria-current');
+      });
+      window.scrollTo(0, 0);
+      if (tabName === 'records') fetchSensorRecords();
+    }
+
+    // ---------- Server ----------
     function getProxyHeaders() {
       const headers = { 'Content-Type': 'application/json' };
       if (adminToken) {
@@ -488,554 +516,708 @@
       return headers;
     }
 
-    function showToast(msg, isError = false) {
-      const box = document.getElementById('toastBox');
-      box.textContent = msg;
-      box.className = `fixed bottom-5 right-5 z-50 max-w-xs px-4 py-3 rounded-lg text-xs font-medium shadow-lg ${
-        isError ? 'bg-red-900 text-white' : 'bg-[#18231C] text-[#F6F5F0]'
-      }`;
-      box.classList.remove('hidden');
-      setTimeout(() => box.classList.add('hidden'), 3500);
+    async function callApi(path, body, headers = getProxyHeaders()) {
+      const res = await fetch(path, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers });
+      const data = await res.json();
+      if (data.sessionExpired) {
+        if (adminToken) endSession('Sesi operator sudah habis. Silakan masuk lagi.', true);
+        // Pembacaan tetap boleh tanpa login; perubahan harus diulang oleh operator
+        if (!body) return callApi(path);
+      }
+      if (data.activeHost) $('activeHostDisplay').textContent = data.activeHost;
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Server tidak menjawab dengan benar.');
+      return data;
     }
 
-    function switchTab(tabName) {
-      ['dashboard', 'records', 'server'].forEach((name) => {
-        document.getElementById(`view-${name}`).classList.toggle('hidden', name !== tabName);
-        const btn = document.getElementById(`tab-${name}`);
-        if (name === tabName) {
-          btn.classList.add('nav-pill-active');
-          btn.classList.remove('text-[#526057]');
-        } else {
-          btn.classList.remove('nav-pill-active');
-          btn.classList.add('text-[#526057]');
-        }
+    // ---------- Pembacaan terbaru ----------
+    // Nilai terbaru dari beberapa kemungkinan kunci, atau null. ThingsBoard mengirim value null
+    // untuk kunci yang belum pernah diisi. Heartbeat gateway mengirim ulang nilai lama dengan waktu
+    // baru; rx_age_s (umur paket LoRa dalam detik, dari kiriman yang sama) dipakai untuk
+    // mengembalikan waktu ukur sebenarnya.
+    function getEntry(keys, parse) {
+      let best = null;
+      const ageEntry = lastTelemetry.rx_age_s && lastTelemetry.rx_age_s[0];
+      const packetAgeMs = ageEntry ? (parseFloat(ageEntry.value) || 0) * 1000 : 0;
+      keys.forEach((key) => {
+        const entry = lastTelemetry[key] && lastTelemetry[key][0];
+        if (!entry || entry.value === null) return;
+        const value = parse(entry.value);
+        if (value === null) return;
+        const ts = ageEntry && entry.ts === ageEntry.ts ? entry.ts - packetAgeMs : entry.ts;
+        if (!best || ts > best.ts) best = { value, ts };
       });
-      if (tabName === 'records') {
-        fetchSensorRecords();
-      }
+      if (best) best.stale = Date.now() - best.ts > STALE_AFTER_MS;
+      return best;
     }
 
-    function updateAdminUI() {
-      const isAdmin = Boolean(adminToken);
-      const roleBadge = document.getElementById('roleBadge');
-      const authBtn = document.getElementById('authBtn');
+    const getReading = (...keys) => getEntry(keys, (v) => (Number.isFinite(parseFloat(v)) ? parseFloat(v) : null));
+    const getFreshText = (key) => {
+      const entry = getEntry([key], String);
+      return entry && !entry.stale ? entry.value : '';
+    };
 
-      if (isAdmin) {
-        roleBadge.textContent = 'Operator (Admin)';
-        roleBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-900 border border-emerald-200';
-        authBtn.textContent = 'Keluar';
-        authBtn.className = 'text-xs font-medium px-3.5 py-1.5 rounded-md bg-[#EFECE6] hover:bg-red-100 text-[#18231C] transition';
-      } else {
-        roleBadge.textContent = 'Pengamat (Publik)';
-        roleBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-md bg-[#EFECE6] text-[#526057] border border-[#E2DFD7]';
-        authBtn.textContent = 'Masuk Operator';
-        authBtn.className = 'text-xs font-medium px-3.5 py-1.5 rounded-md bg-[#1E4D36] hover:bg-[#163A28] text-white transition';
-      }
+    // problem: 'fault' (kabel lepas) atau 'uncal' (belum dikalibrasi); nilainya tidak boleh dinilai.
+    // Firmware hanya mengirim satu status, dan "Kalibrasi pH" menutupi keadaan kalibrasi TDS,
+    // jadi calUnknown menandai sensor yang kalibrasinya belum dapat dipastikan.
+    function getReadings() {
+      const r = {
+        ph: getReading('ph'),
+        tds: getReading('tds'),
+        water: getReading('water_temp', 't'),
+        air: getReading('air_temp', 'temp'),
+        humidity: getReading('humidity', 'hum'),
+        rssi: getReading('rx_rssi', 'rssi_lora'),
+        ec: getReading('ec'),
+      };
+      if (r.tds && (!r.ec || (r.ec.stale && !r.tds.stale))) r.ec = { ...r.tds, value: r.tds.value / 500 };
 
-      document.querySelectorAll('.admin-only-btn, .admin-only-input').forEach((el) => {
-        el.disabled = !isAdmin;
-      });
+      const status = getFreshText('status');
+      const problems = {};
+      if (status === 'Kalibrasi pH') problems.ph = 'uncal';
+      if (status === 'Kalibrasi TDS') problems.tds = 'uncal';
+      if (getFreshText('phFault') === 'true') problems.ph = 'fault';
+      if (getFreshText('tdsFault') === 'true') problems.tds = 'fault';
+      const tdsCalUnknown = status === 'Kalibrasi pH' && !problems.tds;
+      return { ...r, problems, tdsCalUnknown };
+    }
 
-      ['lockBadge1', 'lockBadge2', 'lockBadge3'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.textContent = isAdmin ? 'Akses Aktif' : 'Terkunci';
-          el.className = isAdmin
-            ? 'text-[11px] font-medium px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200'
-            : 'text-[11px] font-medium px-2.5 py-1 rounded bg-[#EFECE6] text-[#526057] border border-[#E2DFD7]';
+    const rateZone = (value, [min, max], low, high) =>
+      min !== null && value < min ? [low, 'warn'] : value > max ? [high, 'warn'] : ['Ideal', 'ok'];
+
+    function describeSensor(reading, problem, evaluate) {
+      if (problem === 'fault') return ['Kabel lepas', 'bad'];
+      if (!reading) return ['Tidak ada data', 'none'];
+      if (reading.stale) return ['Data lama', 'none'];
+      if (problem === 'uncal') return ['Perlu kalibrasi', 'warn'];
+      return evaluate(reading.value);
+    }
+
+    function showValue(id, reading, digits) {
+      const el = $(id);
+      el.textContent = reading ? reading.value.toFixed(digits) : '--';
+      el.classList.toggle('is-stale', Boolean(reading && reading.stale));
+      el.title = reading ? `Diukur ${fmtDateTime(reading.ts)} WIB` : '';
+    }
+
+    function drawGauge(name, reading, usable) {
+      const [min, max] = METRICS[name].scale();
+      const [zoneMin, zoneMax] = METRICS[name].zone();
+      const pct = (v) => Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100));
+      const zone = $(`gauge-${name}`).querySelector('.zone');
+      const mark = $(`gauge-${name}`).querySelector('.mark');
+      const left = zoneMin === null ? 0 : pct(zoneMin);
+      zone.style.left = `${left}%`;
+      zone.style.width = `${pct(zoneMax) - left}%`;
+      mark.hidden = !usable;
+      if (usable) mark.style.left = `${pct(reading.value)}%`;
+    }
+
+    // ---------- Penilaian kondisi ----------
+    // Menghasilkan judul, penjelasan, dan daftar masalah dengan langkah yang bisa dikerjakan.
+    // Hanya memakai pembacaan baru dari sensor yang sehat; "baik" butuh pH, TDS, dan suhu air lengkap.
+    function evaluateGarden(r) {
+      const usable = (name) => (r[name] && !r[name].stale && !r.problems[name] ? r[name].value : null);
+      const ph = usable('ph'), tds = usable('tds'), water = usable('water'), air = usable('air');
+      const t = activeTargets;
+      const issues = [];
+      const add = (tone, title, text, steps) => issues.push({ tone, title, text, steps });
+
+      const anyFresh = ['ph', 'tds', 'water', 'air', 'rssi'].some((k) => r[k] && !r[k].stale);
+      if (!anyFresh) {
+        const checks = ['Pastikan alat di kebun dan gateway menyala.', 'Pastikan Wi-Fi gateway tersambung.', 'Periksa antena dan kabel kedua alat.'];
+        if (connError && newestTs === null) {
+          return { tone: 'bad', title: 'Tidak dapat mengambil data', text: 'Server tidak dapat dihubungi. Periksa internet Anda. Halaman ini mencoba lagi secara otomatis.', issues: [] };
         }
-      });
-
-      document.getElementById('inputCustomTbHost').value = customTbHost;
-      document.getElementById('inputCustomDeviceId').value = customDeviceId;
-      toggleHardwareMode();
-    }
-
-    function toggleHardwareMode() {
-      const mode = document.getElementById('hardwareModeSelect').value;
-      const isAdmin = Boolean(adminToken);
-      const grid = document.getElementById('actuatorGrid');
-      const topoBadge = document.getElementById('nodeTopologyBadge');
-
-      if (mode === 'monitoring_only') {
-        topoBadge.textContent = 'ESP32 #1 (Monitoring-Only) → GW #2';
-        grid.querySelectorAll('button').forEach((btn) => (btn.disabled = true));
-      } else {
-        topoBadge.textContent = 'ESP32 #1 (LoRa TX + Dosing) → GW #2';
-        grid.querySelectorAll('button').forEach((btn) => (btn.disabled = !isAdmin));
+        const text = newestTs === null
+          ? 'Belum ada pembacaan sensor yang masuk.'
+          : `Pembacaan terakhir ${fmtDateTime(newestTs)} WIB. Jangan memakai angka lama untuk menentukan tindakan.`;
+        return { tone: 'bad', title: newestTs === null ? 'Belum ada data' : 'Data terhenti', text, issues: [{ title: 'Yang perlu diperiksa', text: '', steps: checks }] };
       }
-    }
 
-    function handleAuthButton() {
-      if (adminToken) {
-        adminToken = '';
-        sessionStorage.removeItem('ecohydro_admin_token');
-        updateAdminUI();
-        showToast('Sesi operator diakhiri.');
-      } else {
-        document.getElementById('loginModal').classList.remove('hidden');
+      if (r.problems.ph === 'fault') add('bad', 'Kabel sensor pH bermasalah', 'Alat melaporkan sensor pH terlepas atau bacaannya tidak stabil.', ['Periksa konektor probe pH.', 'Periksa kabel ke pin GPIO34, VCC, dan GND.']);
+      if (r.problems.tds === 'fault') add('bad', 'Kabel sensor nutrisi bermasalah', 'Alat melaporkan sensor TDS terlepas atau bacaannya tidak stabil.', ['Pastikan probe TDS terendam larutan.', 'Periksa kabel ke pin GPIO35, VCC, dan GND.']);
+
+      if (water !== null && water > WATER_TEMP_MAX) {
+        add('bad', `Air terlalu panas: ${water.toFixed(1)} °C`, 'Oksigen dalam air berkurang dan akar lebih mudah busuk.', ['Teduhkan tandon dari sinar matahari.', 'Pastikan air tetap mengalir lancar.']);
       }
-    }
-
-    function closeLoginModal() {
-      document.getElementById('loginModal').classList.add('hidden');
-      document.getElementById('loginErrorText').classList.add('hidden');
-    }
-
-    async function submitAdminLogin(e) {
-      e.preventDefault();
-      const username = document.getElementById('loginUsername').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      const errEl = document.getElementById('loginErrorText');
-      const btn = document.getElementById('loginSubmitBtn');
-
-      btn.disabled = true;
-      btn.textContent = 'Memeriksa...';
-      errEl.classList.add('hidden');
-
-      try {
-        const res = await fetch('/api/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.token) {
-          throw new Error(data.error || 'Kredensial tidak valid.');
-        }
-        adminToken = data.token;
-        sessionStorage.setItem('ecohydro_admin_token', adminToken);
-        updateAdminUI();
-        closeLoginModal();
-        showToast('Mode Operator aktif.');
-        fetchLatestTelemetry();
-      } catch (err) {
-        errEl.textContent = err.message;
-        errEl.classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Masuk ke Konsol Kontrol';
+      // Nutrisi ditangani sebelum pH karena menambah pupuk atau air ikut mengubah pH
+      if (tds !== null && tds > t.target_tds_max) {
+        const cause = air !== null && air >= 30
+          ? `Udara panas (${air.toFixed(1)} °C) membuat air cepat menguap sehingga larutan memekat.`
+          : 'Larutan lebih pekat dari kebutuhan pakcoy.';
+        add('warn', `Nutrisi terlalu pekat: ${Math.round(tds)} ppm`, cause, ['Tambahkan air baku sedikit demi sedikit, jangan menambah AB Mix.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`]);
+      } else if (tds !== null && tds < t.target_tds_min) {
+        add('warn', `Nutrisi kurang: ${Math.round(tds)} ppm`, 'Larutan terlalu encer untuk pakcoy.', ['Tambahkan larutan A dan B dalam jumlah sama. Jangan mencampur keduanya langsung saat masih pekat.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`]);
       }
+      if (ph !== null && ph < t.target_ph_min) {
+        add('warn', `Larutan terlalu asam: pH ${ph.toFixed(2)}`, 'Kalsium dan magnesium lebih sulit diserap akar.', ['Tambahkan pH Up sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`]);
+      } else if (ph !== null && ph > t.target_ph_max) {
+        add('warn', `Larutan terlalu basa: pH ${ph.toFixed(2)}`, 'Besi dan fosfor lebih sulit diserap, sehingga daun bisa menguning.', ['Tambahkan pH Down sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`]);
+      }
+
+      if (r.problems.ph === 'uncal') {
+        add('warn', 'Sensor pH belum dikalibrasi', `Angka pH belum dapat dipercaya.${r.tdsCalUnknown ? ' Kalibrasi sensor nutrisi juga belum dapat dipastikan sampai pH selesai dikalibrasi.' : ''}`, ['Minta teknisi mengkalibrasi dengan buffer pH 7 dan pH 4.']);
+      }
+      if (r.problems.tds === 'uncal') {
+        add('warn', 'Sensor nutrisi belum dikalibrasi', 'Angka TDS belum dapat dipercaya.', ['Minta teknisi mengkalibrasi dengan larutan standar.']);
+      }
+
+      const missing = [['pH', 'ph'], ['nutrisi', 'tds'], ['suhu air', 'water']]
+        .filter(([, k]) => !r.problems[k] && usable(k) === null).map(([label]) => label);
+      const missingText = missing.length ? `Belum ada data terbaru untuk ${missing.join(', ')}.` : '';
+
+      if (issues.length) {
+        return {
+          tone: issues.some((i) => i.tone === 'bad') ? 'bad' : 'warn',
+          title: issues.length === 1 ? 'Ada 1 hal yang perlu ditangani' : `Ada ${issues.length} hal yang perlu ditangani`,
+          text: [issues.length > 1 ? 'Kerjakan berurutan dari atas.' : '', missingText].filter(Boolean).join(' '),
+          issues,
+        };
+      }
+      if (missing.length) return { tone: 'none', title: 'Data belum lengkap', text: `${missingText} Pembacaan lain masih dalam batas ideal.`, issues };
+      return { tone: 'ok', title: 'Kondisi kebun baik', text: 'Keasaman, nutrisi, dan suhu air dalam batas ideal. Tidak ada yang perlu dilakukan.', issues };
     }
 
-    // Evaluasi Pengetahuan Agronomi (Keterkaitan Antar-Parameter)
-    function evaluateAgronomy(ph, tds, waterTemp, airTemp, humidity) {
-      const pill = document.getElementById('agronomyStatusPill');
-      const advice = document.getElementById('agronomyAdviceText');
-      const banner = document.getElementById('agronomyBanner');
+    function renderHero(result) {
+      // Hindari menggambar ulang tanpa perubahan supaya pembaca layar tidak mengulang isinya
+      const key = JSON.stringify(result);
+      if (key === lastHeroKey) return;
+      lastHeroKey = key;
 
-      if (ph < 5.5) {
-        pill.textContent = 'Asam (Risiko Toksisitas Mikro)';
-        pill.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200';
-        banner.style.borderLeftColor = '#D97706';
-        advice.textContent = `pH turun ke ${ph.toFixed(2)}. Penyerapan Kalsium & Magnesium terhambat sementara kelarutan Fe/Mn meningkat. Disarankan injeksi pH Up bertahap.`;
-      } else if (ph > 6.8) {
-        pill.textContent = 'Basa (Nutrient Lockout)';
-        pill.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200';
-        banner.style.borderLeftColor = '#D97706';
-        advice.textContent = `pH naik ke ${ph.toFixed(2)}. Unsur Fosfor dan Besi mengendap sehingga daun pakcoy berisiko menguning (klorosis) meski TDS ${Math.round(tds)} ppm mencukupi.`;
-      } else if (tds > 1200 && airTemp >= 30) {
-        pill.textContent = 'Transpirasi Tinggi (Pemekatan)';
-        pill.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200';
-        banner.style.borderLeftColor = '#D97706';
-        advice.textContent = `Suhu udara ${airTemp.toFixed(1)}°C memicu penguapan air lebih cepat dari serapan ion, menyebabkan TDS naik ke ${Math.round(tds)} ppm. Tambahkan air baku, bukan pupuk AB Mix.`;
-      } else if (waterTemp > 28) {
-        pill.textContent = 'Suhu Tandon Tinggi';
-        pill.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-red-50 text-red-900 border border-red-200';
-        banner.style.borderLeftColor = '#DC2626';
-        advice.textContent = `Suhu air mencapai ${waterTemp.toFixed(1)}°C. Kelarutan oksigen (DO) menurun dan risiko busuk akar meningkat. Periksa naungan tandon dan sirkulasi DFT.`;
-      } else if (tds < 800) {
-        pill.textContent = 'Nutrisi Rendah';
-        pill.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200';
-        banner.style.borderLeftColor = '#0284C7';
-        advice.textContent = `Kepekatan nutrisi ${Math.round(tds)} ppm berada di bawah target vegetatif pakcoy. Lakukan injeksi AB Mix dan tunggu 1 menit sirkulasi sebelum membaca ulang pH.`;
-      } else {
-        pill.textContent = 'Kondisi Optimal';
-        pill.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200';
-        banner.style.borderLeftColor = '#1E4D36';
-        advice.textContent = `Keseimbangan pH (${ph.toFixed(2)}) dan TDS (${Math.round(tds)} ppm) berada pada rentang penyerapan optimal akar pakcoy dengan suhu air ${waterTemp.toFixed(1)}°C dan RH ${Math.round(humidity)}%.`;
+      setTone($('hero'), result.tone);
+      $('heroIcon').textContent = { ok: '✓', warn: '!', bad: '!', none: '?' }[result.tone];
+      $('heroTitle').textContent = result.title;
+      $('heroText').textContent = result.text;
+      $('heroIssues').hidden = result.issues.length === 0;
+      $('heroIssues').replaceChildren(...result.issues.map((issue) => {
+        const box = document.createElement('div');
+        box.className = 'issue';
+        const title = document.createElement('h3');
+        title.textContent = issue.title;
+        const text = document.createElement('p');
+        text.textContent = issue.text;
+        const list = document.createElement('ol');
+        list.append(...issue.steps.map((step) => {
+          const li = document.createElement('li');
+          li.textContent = step;
+          return li;
+        }));
+        box.append(title, ...(issue.text ? [text] : []), list);
+        return box;
+      }));
+    }
+
+    function renderConnection() {
+      if (!loaded) return;
+      let label, tone;
+      if (connError) [label, tone] = ['Gagal terhubung, mencoba lagi...', 'bad'];
+      else if (newestTs === null) [label, tone] = ['Belum ada data sensor', 'warn'];
+      else {
+        const age = Date.now() - newestTs;
+        [label, tone] = [`Diukur ${formatAge(age)} lalu`, age > STALE_AFTER_MS ? 'warn' : 'ok'];
       }
+      $('connLabel').textContent = label;
+      $('conn').title = connError;
+      setTone($('conn'), tone);
+    }
+
+    function renderTelemetry() {
+      const r = getReadings();
+      const timestamps = ['ph', 'tds', 'ec', 'water', 'air', 'humidity', 'rssi'].filter((k) => r[k]).map((k) => r[k].ts);
+      newestTs = timestamps.length ? Math.max(...timestamps) : null;
+
+      showValue('val-ph', r.ph, 2);
+      showValue('val-tds', r.tds, 0);
+      showValue('val-ec', r.ec, 2);
+      showValue('val-water', r.water, 1);
+      showValue('val-air', r.air, 1);
+      showValue('val-humidity', r.humidity, 0);
+
+      const states = {
+        ph: describeSensor(r.ph, r.problems.ph, (v) => rateZone(v, METRICS.ph.zone(), 'Terlalu asam', 'Terlalu basa')),
+        tds: describeSensor(r.tds, r.problems.tds, (v) => rateZone(v, METRICS.tds.zone(), 'Kurang', 'Terlalu pekat')),
+        water: describeSensor(r.water, '', (v) => (v > WATER_TEMP_MAX ? ['Terlalu panas', 'bad'] : ['Aman', 'ok'])),
+        air: describeSensor(r.air, '', () => ['Terpantau', 'none']),
+      };
+      Object.entries(states).forEach(([name, state]) => setBadge(`badge-${name}`, state));
+      ['ph', 'tds', 'water'].forEach((name) => drawGauge(name, r[name], Boolean(r[name] && !r[name].stale && !r.problems[name])));
+
+      const working = () => ['Berfungsi', 'ok'];
+      setBadge('dev-ph', describeSensor(r.ph, r.problems.ph, working));
+      setBadge('dev-tds', describeSensor(r.tds, r.problems.tds, () => (r.tdsCalUnknown ? ['Kalibrasi belum pasti', 'warn'] : working())));
+      setBadge('dev-water', describeSensor(r.water, '', working));
+      setBadge('dev-air', describeSensor(r.air, '', working));
+      setBadge('dev-lora', describeSensor(r.rssi, '', (v) => (v >= -85 ? ['Kuat', 'ok'] : v >= -105 ? ['Sedang', 'warn'] : ['Lemah', 'bad'])));
+      $('rssiText').textContent = r.rssi ? `${Math.round(r.rssi.value)} dBm` : '';
+
+      renderHero(evaluateGarden(r));
+      renderConnection();
+      renderDosing();
     }
 
     async function fetchLatestTelemetry() {
-      const connDot = document.getElementById('connDot');
-      const connLabel = document.getElementById('connLabel');
-
       try {
-        const res = await fetch('/api/tb?mode=latest', { headers: getProxyHeaders() });
-        const data = await res.json();
-
-        if (data.activeHost) {
-          document.getElementById('activeHostDisplay').textContent = data.activeHost;
-        }
-
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || 'Menunggu koneksi server');
-        }
-
-        const t = data.telemetry || {};
-        const getVal = (key, fallback) => (t[key] && t[key][0] ? parseFloat(t[key][0].value) : fallback);
-
-        const ph = getVal('ph', 6.15);
-        const tds = getVal('tds', 980);
-        const ec = getVal('ec', tds / 500);
-        const waterTemp = t.water_temp ? getVal('water_temp', 25.4) : getVal('t', 25.4);
-        const airTemp = getVal('air_temp', 28.2);
-        const humidity = getVal('humidity', 68);
-        const rssi = t.rx_rssi ? getVal('rx_rssi', -64) : getVal('rssi_lora', -64);
-
-        document.getElementById('val-ph').textContent = ph.toFixed(2);
-        document.getElementById('val-tds').textContent = Math.round(tds);
-        document.getElementById('val-ec').textContent = Number(ec).toFixed(2);
-        document.getElementById('val-water-temp').textContent = waterTemp.toFixed(1);
-        document.getElementById('val-air-temp').textContent = airTemp.toFixed(1);
-        document.getElementById('val-humidity').textContent = Math.round(humidity);
-        document.getElementById('val-rssi').textContent = Math.round(rssi);
-
-        // Update badge sinyal LoRa
-        const loraBadge = document.getElementById('badge-lora');
-        if (rssi >= -85) {
-          loraBadge.textContent = 'KUAT';
-          loraBadge.className = 'text-[11px] font-mono-num px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200';
-        } else if (rssi >= -105) {
-          loraBadge.textContent = 'SEDANG';
-          loraBadge.className = 'text-[11px] font-mono-num px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200';
-        } else {
-          loraBadge.textContent = 'LEMAH';
-          loraBadge.className = 'text-[11px] font-mono-num px-2 py-0.5 rounded bg-red-50 text-red-800 border border-red-200';
-        }
-
-        evaluateAgronomy(ph, tds, waterTemp, airTemp, humidity);
-
-        connDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-600';
-        connLabel.textContent = 'ThingsBoard Terhubung · Live';
-        document.getElementById('lastUpdateText').textContent = new Date().toLocaleTimeString('id-ID');
+        const data = await callApi('/api/tb?mode=latest');
+        lastTelemetry = data.telemetry || {};
+        connError = '';
+        applyTargets(data.targets);
       } catch (err) {
-        connDot.className = 'inline-block w-2 h-2 rounded-full bg-amber-500';
-        connLabel.textContent = 'Simulasi Lokal · Menunggu Data Gateway';
+        connError = err.message || 'Gagal mengambil data';
       }
+      loaded = true;
+      renderTelemetry();
     }
 
-    async function loadChartHistory(range = '1h') {
-      ['1h', '6h', '24h'].forEach((r) => {
-        const b = document.getElementById(`btn-range-${r}`);
-        if (b) {
-          b.className = r === range
-            ? 'px-3 py-1 text-xs font-medium rounded-md bg-[#18231C] text-white'
-            : 'px-3 py-1 text-xs font-medium rounded-md text-[#526057] hover:text-[#18231C]';
-        }
+    // ---------- Grafik ----------
+    // Mengubah jawaban server menjadi baris per waktu ukur, terurut dari yang terlama.
+    // Baris dari heartbeat gateway (salinan nilai lama) dibuang: pada data mentah umurnya > 1 detik,
+    // pada data rata-rata umur rata-rata > 90 detik berarti pengirim mati pada selang itu.
+    function toRows(data) {
+      const telemetry = data.telemetry || {};
+      const maxAge = data.interval ? 90 : 1;
+      const copies = new Set((telemetry.rx_age_s || []).filter((e) => parseFloat(e.value) > maxAge).map((e) => e.ts));
+      const fields = {
+        ph: 'ph', tds: 'tds', ec: 'ec', water_temp: 'water_temp', t: 'water_temp', air_temp: 'air_temp', temp: 'air_temp',
+        humidity: 'humidity', hum: 'humidity', rx_rssi: 'rssi', rssi_lora: 'rssi',
+      };
+      const rows = new Map();
+      Object.entries(fields).forEach(([key, field]) => {
+        (telemetry[key] || []).forEach((entry) => {
+          const value = parseFloat(entry.value);
+          if (!Number.isFinite(value) || copies.has(entry.ts)) return;
+          const bucket = Math.floor(entry.ts / 2000);
+          if (!rows.has(bucket)) rows.set(bucket, { ts: entry.ts });
+          rows.get(bucket)[field] = value;
+        });
       });
+      return [...rows.values()]
+        .map((row) => (row.ec === undefined && row.tds !== undefined ? { ...row, ec: row.tds / 500 } : row))
+        .sort((a, b) => a.ts - b.ts);
+    }
 
-      let labels = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00'];
-      let phSeries = [6.05, 6.10, 6.12, 6.18, 6.15, 6.14];
-      let tdsSeries = [940, 955, 970, 995, 985, 980];
-
-      try {
-        const res = await fetch(`/api/tb?mode=history&range=${range}&limit=45`, { headers: getProxyHeaders() });
-        const data = await res.json();
-        if (res.ok && data.ok && data.telemetry && data.telemetry.ph && data.telemetry.ph.length > 0) {
-          const phArr = [...data.telemetry.ph].reverse();
-          const tdsArr = [...(data.telemetry.tds || [])].reverse();
-          labels = phArr.map((item) => new Date(item.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
-          phSeries = phArr.map((item) => parseFloat(item.value));
-          tdsSeries = tdsArr.map((item) => parseFloat(item.value));
+    // Zona ideal di belakang garis dan garis bantu tegak saat titik disentuh
+    const zonePlugin = {
+      id: 'zone',
+      beforeDatasetsDraw({ ctx, chartArea: a, scales, tooltip }) {
+        const zone = METRICS[chart.metric].zone();
+        if (zone) {
+          const clamp = (y) => Math.min(a.bottom, Math.max(a.top, y));
+          const top = clamp(scales.y.getPixelForValue(zone[1]));
+          const bottom = zone[0] === null ? a.bottom : clamp(scales.y.getPixelForValue(zone[0]));
+          ctx.save();
+          ctx.fillStyle = '#E3F1E8';
+          ctx.fillRect(a.left, top, a.right - a.left, bottom - top);
+          ctx.restore();
         }
-      } catch (_) {}
+        if (tooltip && tooltip.opacity) {
+          ctx.save();
+          ctx.strokeStyle = '#849188';
+          ctx.beginPath();
+          ctx.moveTo(tooltip.caretX, a.top);
+          ctx.lineTo(tooltip.caretX, a.bottom);
+          ctx.stroke();
+          ctx.restore();
+        }
+      },
+    };
 
-      const ctx = document.getElementById('telemetryChart').getContext('2d');
+    const RANGE_INFO = {
+      '1h': { ms: 3600e3, tick: 10 * 60e3 },
+      '6h': { ms: 6 * 3600e3, tick: 3600e3 },
+      '24h': { ms: 24 * 3600e3, tick: 4 * 3600e3 },
+      '7d': { ms: 7 * 24 * 3600e3, tick: 24 * 3600e3 },
+    };
+
+    function renderChart() {
+      const metric = METRICS[chart.metric];
+      const zone = metric.zone();
+      Object.keys(METRICS).forEach((name) => $(`card-${name}`).setAttribute('aria-pressed', String(name === chart.metric)));
+      $('chartTitle').textContent = metric.title;
+      $('chartKey').hidden = !zone;
       if (telemetryChart) telemetryChart.destroy();
+      telemetryChart = null;
 
-      telemetryChart = new Chart(ctx, {
+      const points = (chart.rows || []).filter((r) => r[metric.field] !== undefined).map((r) => ({ x: r.ts, y: r[metric.field] }));
+      let message = '';
+      if (chart.error) message = 'Riwayat tidak dapat dimuat dari server.';
+      else if (!chart.rows) message = 'Memuat riwayat sensor...';
+      else if (!points.length) message = 'Tidak ada data pada rentang waktu ini.';
+      else if (typeof Chart === 'undefined') message = 'Komponen grafik gagal dimuat. Periksa internet, lalu muat ulang halaman.';
+      $('chartMessage').textContent = message;
+      $('chartMessage').hidden = !message;
+      $('telemetryChart').style.visibility = message ? 'hidden' : '';
+
+      const fmt = (v) => v.toFixed(metric.digits) + metric.unit;
+      if (!points.length || chart.error) {
+        $('chartSummary').textContent = 'Ketuk kartu di atas untuk mengganti grafik.';
+        return;
+      }
+      const values = points.map((p) => p.y);
+      const summary = `Terendah ${fmt(Math.min(...values))} · rata-rata ${fmt(values.reduce((a, b) => a + b, 0) / values.length)} · tertinggi ${fmt(Math.max(...values))}`;
+      $('chartSummary').textContent = summary;
+      $('telemetryChart').setAttribute('aria-label', `${metric.title}. ${summary}`);
+      if (message) return;
+
+      const info = RANGE_INFO[chart.range];
+      const end = Date.now();
+      const bounds = zone ? values.concat(zone.filter((v) => v !== null)) : values;
+      const wibOffset = 7 * 3600e3;
+      telemetryChart = new Chart($('telemetryChart'), {
         type: 'line',
         data: {
-          labels,
-          datasets: [
-            {
-              label: 'pH Larutan',
-              data: phSeries,
-              borderColor: '#1E4D36',
-              backgroundColor: 'rgba(30, 77, 54, 0.08)',
-              borderWidth: 2,
-              pointRadius: 2.5,
-              yAxisID: 'y',
-              tension: 0.3,
-              fill: true,
-            },
-            {
-              label: 'TDS (ppm)',
-              data: tdsSeries,
-              borderColor: '#B45309',
-              backgroundColor: 'rgba(180, 83, 9, 0.05)',
-              borderWidth: 2,
-              pointRadius: 2.5,
-              yAxisID: 'y1',
-              tension: 0.3,
-            },
-          ],
+          datasets: [{
+            data: points,
+            borderColor: '#1E4D36',
+            backgroundColor: '#1E4D36',
+            borderWidth: 2,
+            pointRadius: points.length === 1 ? 4 : 0,
+            pointHoverRadius: 5,
+            pointHoverBorderColor: '#FFFFFF',
+            pointHoverBorderWidth: 2,
+            // Putuskan garis saat alat tidak mengirim, jangan disambung seolah-olah ada data
+            spanGaps: Math.max(chart.interval * 1.5, STALE_AFTER_MS),
+          }],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
+          animation: false,
+          parsing: false,
+          interaction: { mode: 'nearest', axis: 'x', intersect: false },
           plugins: {
-            legend: {
-              labels: { color: '#18231C', font: { family: 'Inter', size: 11 } },
+            legend: { display: false },
+            tooltip: {
+              displayColors: false,
+              padding: 12,
+              titleFont: { family: 'Inter, system-ui, sans-serif', size: 13 },
+              bodyFont: { family: 'Inter, system-ui, sans-serif', size: 16, weight: 600 },
+              callbacks: {
+                title: ([item]) => `${fmtDay(item.parsed.x)}, ${fmtTime(item.parsed.x)} WIB${chart.interval ? ' (rata-rata)' : ''}`,
+                label: (item) => fmt(item.parsed.y),
+              },
             },
           },
           scales: {
             x: {
-              ticks: { color: '#526057', font: { family: 'JetBrains Mono', size: 10 } },
-              grid: { color: '#EFECE6' },
+              type: 'linear',
+              min: end - info.ms,
+              max: end,
+              // Tanda waktu di jam bulat WIB
+              afterBuildTicks: (axis) => {
+                const ticks = [];
+                for (let v = Math.ceil((axis.min + wibOffset) / info.tick) * info.tick - wibOffset; v <= axis.max; v += info.tick) ticks.push({ value: v });
+                axis.ticks = ticks;
+              },
+              ticks: { color: '#4A574F', font: { family: 'Inter, system-ui, sans-serif', size: 12 }, maxRotation: 0, callback: (v) => (chart.range === '7d' ? fmtDay(v) : fmtTime(v)) },
+              grid: { display: false },
             },
             y: {
-              type: 'linear',
-              position: 'left',
-              min: 4.5,
-              max: 8.5,
-              ticks: { color: '#1E4D36', font: { family: 'JetBrains Mono', size: 10 } },
+              suggestedMin: Math.min(...bounds) - metric.pad,
+              suggestedMax: Math.max(...bounds) + metric.pad,
+              ticks: { color: '#4A574F', font: { family: 'Inter, system-ui, sans-serif', size: 12 }, maxTicksLimit: 6, callback: (v) => String(Math.round(v * 100) / 100) },
               grid: { color: '#EFECE6' },
-            },
-            y1: {
-              type: 'linear',
-              position: 'right',
-              ticks: { color: '#B45309', font: { family: 'JetBrains Mono', size: 10 } },
-              grid: { drawOnChartArea: false },
+              border: { display: false },
             },
           },
         },
+        plugins: [zonePlugin],
       });
     }
 
+    function selectMetric(name, scroll) {
+      chart.metric = name;
+      renderChart();
+      if (scroll) $('chartCard').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+
+    async function loadChartHistory(range = chart.range) {
+      const request = ++chart.request;
+      if (range !== chart.range) {
+        Object.assign(chart, { range, rows: null, error: false });
+        renderChart();
+      }
+      document.querySelectorAll('[data-range]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.range === range)));
+      try {
+        const data = await callApi(`/api/tb?mode=history&range=${range}`);
+        if (request !== chart.request) return;
+        Object.assign(chart, { rows: toRows(data), interval: data.interval || 0, error: false });
+      } catch (_) {
+        if (request !== chart.request) return;
+        Object.assign(chart, { rows: null, error: true });
+      }
+      renderChart();
+    }
+
+    // ---------- Riwayat ----------
+    const RECORD_COLUMNS = [['ph', 2], ['tds', 0], ['ec', 2], ['water_temp', 1], ['air_temp', 1], ['humidity', 0], ['rssi', 0]];
+    const cell = (row, [field, digits], empty) => (row[field] === undefined ? empty : row[field].toFixed(digits));
+
+    function showRecordMessage(text) {
+      const td = document.createElement('td');
+      td.colSpan = RECORD_COLUMNS.length + 1;
+      td.className = 'empty';
+      td.textContent = text;
+      const tr = document.createElement('tr');
+      tr.append(td);
+      $('recordsTableBody').replaceChildren(tr);
+    }
+
     async function fetchSensorRecords() {
-      const range = document.getElementById('recordRangeSelect').value;
-      const tbody = document.getElementById('recordsTableBody');
-      tbody.innerHTML = '<tr><td colspan="9" class="py-10 text-center text-[#849188]">Mengambil log telemetri dari ThingsBoard...</td></tr>';
+      const range = $('recordRangeSelect').value;
+      currentRecords = [];
+      ['stat-ph-range', 'stat-tds-avg', 'stat-wtemp-max'].forEach((id) => ($(id).textContent = '-'));
+      $('stat-total-rows').textContent = '0';
+      showRecordMessage('Memuat riwayat...');
 
       try {
-        const res = await fetch(`/api/tb?mode=records&range=${range}&limit=150`, { headers: getProxyHeaders() });
-        const data = await res.json();
-
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || 'Gagal memuat arsip dari ThingsBoard');
-        }
-
-        const t = data.telemetry || {};
-        const rowMap = new Map();
-        const keys = ['ph', 'tds', 'ec', 'water_temp', 't', 'air_temp', 'humidity', 'rx_rssi', 'rssi_lora'];
-
-        keys.forEach((key) => {
-          (t[key] || []).forEach((entry) => {
-            const bucketTs = Math.floor(entry.ts / 2000) * 2000;
-            if (!rowMap.has(bucketTs)) {
-              rowMap.set(bucketTs, { ts: entry.ts });
-            }
-            const targetKey = key === 't' ? 'water_temp' : (key === 'rx_rssi' ? 'rssi_lora' : key);
-            rowMap.get(bucketTs)[targetKey] = parseFloat(entry.value);
-          });
-        });
-
-        currentRecords = Array.from(rowMap.values()).sort((a, b) => b.ts - a.ts);
-        document.getElementById('stat-total-rows').textContent = `${currentRecords.length} baris`;
-
-        if (currentRecords.length === 0) {
-          document.getElementById('stat-ph-range').textContent = '-';
-          document.getElementById('stat-tds-avg').textContent = '-';
-          document.getElementById('stat-wtemp-max').textContent = '-';
-          tbody.innerHTML = '<tr><td colspan="9" class="py-10 text-center text-[#849188]">Belum ada rekaman data pada rentang waktu ini.</td></tr>';
+        const data = await callApi(`/api/tb?mode=records&range=${range}`);
+        if (range !== $('recordRangeSelect').value) return;
+        currentRecords = toRows(data).reverse();
+        recordInterval = data.interval || 0;
+        $('recordNote').textContent = recordInterval
+          ? `Setiap baris adalah rata-rata ${recordInterval / 60000} menit.`
+          : 'Setiap baris adalah satu pembacaan asli.';
+        $('stat-total-rows').textContent = currentRecords.length;
+        if (!currentRecords.length) {
+          showRecordMessage('Tidak ada data pada rentang waktu ini.');
           return;
         }
 
-        // Hitung Ringkasan Statistik Temporal
-        const phVals = currentRecords.map((r) => r.ph).filter((v) => v !== undefined);
-        const tdsVals = currentRecords.map((r) => r.tds).filter((v) => v !== undefined);
-        const wtVals = currentRecords.map((r) => r.water_temp).filter((v) => v !== undefined);
+        const values = (field) => currentRecords.map((r) => r[field]).filter((v) => v !== undefined);
+        const ph = values('ph'), tds = values('tds'), water = values('water_temp');
+        if (ph.length) $('stat-ph-range').textContent = `${Math.min(...ph).toFixed(2)} – ${Math.max(...ph).toFixed(2)}`;
+        if (tds.length) $('stat-tds-avg').textContent = `${Math.round(tds.reduce((a, b) => a + b, 0) / tds.length)} ppm`;
+        if (water.length) $('stat-wtemp-max').textContent = `${Math.max(...water).toFixed(1)} °C`;
 
-        if (phVals.length) {
-          document.getElementById('stat-ph-range').textContent = `${Math.min(...phVals).toFixed(2)} – ${Math.max(...phVals).toFixed(2)}`;
-        }
-        if (tdsVals.length) {
-          const avgTds = tdsVals.reduce((a, b) => a + b, 0) / tdsVals.length;
-          document.getElementById('stat-tds-avg').textContent = `${Math.round(avgTds)} ppm`;
-        }
-        if (wtVals.length) {
-          document.getElementById('stat-wtemp-max').textContent = `${Math.max(...wtVals).toFixed(1)} °C`;
-        }
-
-        tbody.innerHTML = currentRecords.map((r, idx) => {
-          const waktu = new Date(r.ts).toLocaleString('id-ID', {
-            day: '2-digit', month: '2-digit', year: 'numeric',
-            hour: '2-digit', minute: '2-digit', second: '2-digit',
-          });
-          const ecVal = r.ec !== undefined ? r.ec.toFixed(2) : (r.tds !== undefined ? (r.tds / 500).toFixed(2) : '-');
-          return `
-            <tr class="hover:bg-[#F6F5F0] transition">
-              <td class="py-2.5 px-3.5 font-mono-num text-[#849188]">${idx + 1}</td>
-              <td class="py-2.5 px-3.5 font-mono-num text-[11px] whitespace-nowrap">${waktu}</td>
-              <td class="py-2.5 px-3.5 font-mono-num font-semibold text-[#1E4D36]">${r.ph !== undefined ? r.ph.toFixed(2) : '-'}</td>
-              <td class="py-2.5 px-3.5 font-mono-num font-semibold text-[#18231C]">${r.tds !== undefined ? Math.round(r.tds) : '-'}</td>
-              <td class="py-2.5 px-3.5 font-mono-num">${ecVal}</td>
-              <td class="py-2.5 px-3.5 font-mono-num">${r.water_temp !== undefined ? r.water_temp.toFixed(1) : '-'}</td>
-              <td class="py-2.5 px-3.5 font-mono-num">${r.air_temp !== undefined ? r.air_temp.toFixed(1) : '-'}</td>
-              <td class="py-2.5 px-3.5 font-mono-num">${r.humidity !== undefined ? Math.round(r.humidity) : '-'}</td>
-              <td class="py-2.5 px-3.5 font-mono-num text-[#526057]">${r.rssi_lora !== undefined ? Math.round(r.rssi_lora) : '-'}</td>
-            </tr>
-          `;
-        }).join('');
+        // Aman sebagai HTML: isinya hanya tanggal dan angka yang sudah diformat
+        $('recordsTableBody').innerHTML = currentRecords.map((r) =>
+          `<tr><td>${fmtDateTime(r.ts)}</td>${RECORD_COLUMNS.map((c) => `<td>${cell(r, c, '-')}</td>`).join('')}</tr>`).join('');
       } catch (err) {
-        currentRecords = [];
-        document.getElementById('stat-total-rows').textContent = '0 baris';
-        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-amber-800">${err.message}</td></tr>`;
+        if (range === $('recordRangeSelect').value) showRecordMessage(`Riwayat tidak dapat dimuat. ${err.message}`);
       }
     }
 
     function exportRecordsToCsv() {
-      if (!currentRecords || currentRecords.length === 0) {
-        showToast('Belum ada data untuk diekspor.', true);
+      if (!currentRecords.length) {
+        showToast('Belum ada data untuk diunduh.', true);
         return;
       }
-
-      const headers = ['No', 'Timestamp_ISO', 'Waktu_WIB', 'pH', 'TDS_ppm', 'EC_mScm', 'Suhu_Air_C', 'Suhu_Udara_C', 'RH_Persen', 'LoRa_RSSI_dBm'];
-      const rows = currentRecords.map((r, i) => {
-        const iso = new Date(r.ts).toISOString();
-        const wib = new Date(r.ts).toLocaleString('id-ID').replace(/,/g, '');
-        const ecVal = r.ec !== undefined ? r.ec.toFixed(2) : (r.tds !== undefined ? (r.tds / 500).toFixed(2) : '');
-        return [
-          i + 1,
-          iso,
-          wib,
-          r.ph !== undefined ? r.ph.toFixed(2) : '',
-          r.tds !== undefined ? Math.round(r.tds) : '',
-          ecVal,
-          r.water_temp !== undefined ? r.water_temp.toFixed(1) : '',
-          r.air_temp !== undefined ? r.air_temp.toFixed(1) : '',
-          r.humidity !== undefined ? Math.round(r.humidity) : '',
-          r.rssi_lora !== undefined ? Math.round(r.rssi_lora) : '',
-        ].join(',');
-      });
-
-      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
-      const encodedUri = encodeURI(csvContent);
+      const header = ['No', 'Timestamp_ISO', 'Waktu_WIB', 'pH', 'TDS_ppm', 'EC_mScm', 'Suhu_Air_C', 'Suhu_Udara_C', 'RH_Persen', 'LoRa_RSSI_dBm', 'Rata_rata_menit'];
+      const lines = currentRecords.map((r, i) => [
+        i + 1, new Date(r.ts).toISOString(), fmtDateTime(r.ts).replace(/,/g, ''),
+        ...RECORD_COLUMNS.map((c) => cell(r, c, '')), recordInterval / 60000,
+      ].join(','));
+      const url = URL.createObjectURL(new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a');
-      const dateTag = new Date().toISOString().slice(0, 10);
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `LoRAFarm_Telemetry_${dateTag}.csv`);
-      document.body.appendChild(link);
+      link.href = url;
+      link.download = `LoRAFarm_${$('recordRangeSelect').value}_${new Date().toISOString().slice(0, 10)}.csv`;
       link.click();
-      document.body.removeChild(link);
-      showToast('Arsip CSV berhasil diunduh.');
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('File CSV diunduh.');
+    }
+
+    // ---------- Operator ----------
+    function updateAdminUI() {
+      const isAdmin = Boolean(adminToken);
+      $('authBtn').textContent = isAdmin ? 'Keluar' : 'Masuk';
+      $('settingsLock').hidden = isAdmin;
+      document.querySelectorAll('.admin-only').forEach((el) => (el.disabled = !isAdmin));
+      $('inputCustomTbHost').value = customTbHost;
+      $('inputCustomDeviceId').value = customDeviceId;
+      renderDosing();
+    }
+
+    function handleAuthButton() {
+      if (!adminToken) {
+        $('loginErrorText').hidden = true;
+        $('loginModal').showModal();
+        return;
+      }
+      endSession('Anda sudah keluar.');
+    }
+
+    function endSession(message, isError = false) {
+      adminToken = '';
+      sessionStorage.removeItem('ecohydro_admin_token');
+      updateAdminUI();
+      showToast(message, isError);
+      // Tanpa sesi, server bawaan yang dipakai
+      if (customTbHost || customDeviceId) reloadAfterServerChange();
+    }
+
+    async function submitAdminLogin(e) {
+      e.preventDefault();
+      const btn = $('loginSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+      $('loginErrorText').hidden = true;
+      try {
+        const data = await callApi('/api/login', { username: $('loginUsername').value.trim(), password: $('loginPassword').value });
+        adminToken = data.token;
+        sessionStorage.setItem('ecohydro_admin_token', adminToken);
+        $('loginPassword').value = '';
+        $('loginModal').close();
+        updateAdminUI();
+        showToast('Berhasil masuk sebagai operator.');
+        fetchLatestTelemetry();
+      } catch (err) {
+        $('loginErrorText').textContent = err.message;
+        $('loginErrorText').hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+    }
+
+    const TARGET_INPUTS = {
+      target_ph_min: 'inputTargetPhMin',
+      target_ph_max: 'inputTargetPhMax',
+      target_tds_min: 'inputTargetTdsMin',
+      target_tds_max: 'inputTargetTdsMax',
+    };
+    const targetsValid = (t) => t.target_ph_min < t.target_ph_max && t.target_tds_min < t.target_tds_max;
+
+    function applyTargets(targets) {
+      const next = { ...activeTargets };
+      Object.keys(next).forEach((key) => {
+        const value = parseFloat(targets && targets[key]);
+        if (Number.isFinite(value)) next[key] = value;
+      });
+      if (!targetsValid(next)) return;
+      const changed = Object.keys(next).filter((key) => next[key] !== activeTargets[key]);
+      activeTargets = next;
+      // Isian operator hanya ditimpa jika target di server memang berubah
+      changed.forEach((key) => ($(TARGET_INPUTS[key]).value = next[key]));
+      $('target-ph-label').textContent = `${next.target_ph_min}–${next.target_ph_max}`;
+      $('target-tds-label').textContent = `${next.target_tds_min}–${next.target_tds_max}`;
+      if (changed.length && chart.rows) renderChart();
+    }
+
+    async function saveTargetAttributes(e) {
+      e.preventDefault();
+      if (!adminToken) return;
+      const attributes = Object.fromEntries(Object.entries(TARGET_INPUTS).map(([key, id]) => [key, parseFloat($(id).value)]));
+      if (!targetsValid(attributes)) {
+        showToast('Nilai terendah harus lebih kecil dari nilai tertinggi.', true);
+        return;
+      }
+      try {
+        await callApi('/api/tb', { action: 'attributes', attributes });
+        applyTargets(attributes);
+        renderTelemetry();
+        showToast('Batas ideal tersimpan.');
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // ---------- Dosis (hanya jika alat melaporkan pompa) ----------
+    const DOSES = {
+      dose_ab: ['nutrisi AB Mix', 3],
+      dose_water: ['air baku', 5],
+      dose_ph_up: ['pH Up', 2],
+      dose_ph_down: ['pH Down', 2],
+    };
+
+    function renderDosing() {
+      const hasPump = getFreshText('node_mode') === 'full_actuator';
+      const waitMs = doseLockedUntil - Date.now();
+      $('doseCard').hidden = !hasPump;
+      $('noPumpNote').hidden = hasPump;
+      $('doseHint').textContent = !adminToken
+        ? 'Masuk sebagai operator untuk menjalankan pompa.'
+        : waitMs > 0 ? `Tunggu ${formatAge(waitMs)} agar larutan tercampur.` : 'Setiap dosis meminta konfirmasi lebih dulu.';
+      document.querySelectorAll('[data-dose]').forEach((b) => (b.disabled = !adminToken || waitMs > 0));
+    }
+
+    function sendDose(method) {
+      const [name, seconds] = DOSES[method];
+      const modal = $('doseModal');
+      $('doseTitle').textContent = `Tambahkan ${name}?`;
+      $('doseText').textContent = `Pompa akan menyala selama ${seconds} detik. Dosis yang sudah masuk tidak dapat ditarik kembali.`;
+      modal.returnValue = '';
+      modal.onclose = async () => {
+        if (modal.returnValue !== 'ok' || Date.now() < doseLockedUntil) return;
+        doseLockedUntil = Date.now() + DOSE_COOLDOWN_MS;
+        renderDosing();
+        try {
+          await callApi('/api/tb', { action: 'rpc', method });
+          showToast(`Perintah ${name} dikirim. Pastikan pompa benar-benar menyala.`);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      };
+      modal.showModal();
+    }
+
+    // ---------- Sambungan server ----------
+    function showServerResult(text, tone) {
+      $('serverTestResult').textContent = text;
+      setTone($('serverTestResult'), tone);
+      $('serverTestResult').hidden = false;
+    }
+
+    // Pembacaan perangkat lama dibuang supaya tidak tampil sebagai data perangkat baru
+    function reloadAfterServerChange() {
+      lastTelemetry = {};
+      Object.assign(chart, { rows: null, error: false });
+      fetchLatestTelemetry();
+      loadChartHistory();
+    }
+
+    function saveLocal(key, value) {
+      if (value) localStorage.setItem(key, value);
+      else localStorage.removeItem(key);
     }
 
     async function testAndSaveServerConfig() {
       if (!adminToken) return;
-      const hostVal = document.getElementById('inputCustomTbHost').value.trim().replace(/\/+$/, '');
-      const devVal = document.getElementById('inputCustomDeviceId').value.trim();
-      const resultBox = document.getElementById('serverTestResult');
-
-      if (hostVal && !/^https?:\/\//i.test(hostVal)) {
-        resultBox.textContent = 'URL harus diawali http:// atau https://';
-        resultBox.className = 'p-3 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-900';
-        resultBox.classList.remove('hidden');
+      const host = $('inputCustomTbHost').value.trim().replace(/\/+$/, '');
+      const deviceId = $('inputCustomDeviceId').value.trim();
+      if (host && !/^https?:\/\//i.test(host)) {
+        showServerResult('Alamat harus diawali http:// atau https://', 'bad');
         return;
       }
-
-      resultBox.textContent = 'Menguji tautan ke server ThingsBoard...';
-      resultBox.className = 'p-3 rounded-lg text-xs font-medium bg-[#EFECE6] border border-[#E2DFD7] text-[#18231C]';
-      resultBox.classList.remove('hidden');
-
+      showServerResult('Menguji sambungan...', 'none');
       try {
-        const res = await fetch('/api/tb', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${adminToken}`,
-          },
-          body: JSON.stringify({
-            action: 'test_connection',
-            tbHost: hostVal,
-            tbDeviceId: devVal,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || 'Gagal terhubung ke endpoint tersebut.');
-        }
-
-        customTbHost = hostVal;
-        customDeviceId = devVal;
-        if (customTbHost) localStorage.setItem('ecohydro_custom_tb_host', customTbHost);
-        else localStorage.removeItem('ecohydro_custom_tb_host');
-
-        if (customDeviceId) localStorage.setItem('ecohydro_custom_device_id', customDeviceId);
-        else localStorage.removeItem('ecohydro_custom_device_id');
-
-        resultBox.textContent = `Tersambung: ${data.message} (${data.activeHost})`;
-        resultBox.className = 'p-3 rounded-lg text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-900';
-        showToast('Endpoint ThingsBoard diperbarui.');
-        fetchLatestTelemetry();
-        loadChartHistory('1h');
+        const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` };
+        const data = await callApi('/api/tb', { action: 'test_connection', tbHost: host, tbDeviceId: deviceId }, headers);
+        customTbHost = host;
+        customDeviceId = deviceId;
+        saveLocal('ecohydro_custom_tb_host', host);
+        saveLocal('ecohydro_custom_device_id', deviceId);
+        showServerResult(`${data.message} (${data.activeHost})`, 'ok');
+        reloadAfterServerChange();
       } catch (err) {
-        resultBox.textContent = err.message;
-        resultBox.className = 'p-3 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-900';
+        showServerResult(err.message, 'bad');
       }
     }
 
     function resetServerConfig() {
       customTbHost = '';
       customDeviceId = '';
-      localStorage.removeItem('ecohydro_custom_tb_host');
-      localStorage.removeItem('ecohydro_custom_device_id');
-      document.getElementById('inputCustomTbHost').value = '';
-      document.getElementById('inputCustomDeviceId').value = '';
-      document.getElementById('serverTestResult').classList.add('hidden');
-      showToast('Kembali ke endpoint bawaan Vercel.');
-      fetchLatestTelemetry();
+      saveLocal('ecohydro_custom_tb_host', '');
+      saveLocal('ecohydro_custom_device_id', '');
+      $('inputCustomTbHost').value = '';
+      $('inputCustomDeviceId').value = '';
+      $('serverTestResult').hidden = true;
+      showToast('Kembali memakai server bawaan.');
+      reloadAfterServerChange();
     }
 
-    async function sendActuatorRpc(method, params) {
-      if (!adminToken) return;
-      try {
-        const res = await fetch('/api/tb', {
-          method: 'POST',
-          headers: getProxyHeaders(),
-          body: JSON.stringify({ action: 'rpc', method, params }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal mengirim perintah RPC');
-        showToast(`Perintah ${method} dikirim ke gateway.`);
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    }
-
-    async function saveTargetAttributes() {
-      if (!adminToken) return;
-      const attributes = {
-        target_ph_min: parseFloat(document.getElementById('inputTargetPhMin').value),
-        target_ph_max: parseFloat(document.getElementById('inputTargetPhMax').value),
-        target_tds_min: parseInt(document.getElementById('inputTargetTdsMin').value, 10),
-        target_tds_max: parseInt(document.getElementById('inputTargetTdsMax').value, 10),
-      };
-
-      try {
-        const res = await fetch('/api/tb', {
-          method: 'POST',
-          headers: getProxyHeaders(),
-          body: JSON.stringify({ action: 'attributes', attributes }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menyinkronkan target');
-        document.getElementById('target-ph-label').textContent = `${attributes.target_ph_min}–${attributes.target_ph_max}`;
-        document.getElementById('target-tds-label').textContent = `${attributes.target_tds_min}–${attributes.target_tds_max}`;
-        showToast('Target pakcoy berhasil disinkronkan.');
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    }
-
+    // ---------- Mulai ----------
     updateAdminUI();
     fetchLatestTelemetry();
-    loadChartHistory('1h');
-    setInterval(fetchLatestTelemetry, 10000);
+    // Chart.js dimuat dengan defer, jadi grafik menunggu dokumen selesai
+    document.addEventListener('DOMContentLoaded', () => loadChartHistory());
+    setInterval(() => { renderConnection(); renderDosing(); }, 1000);
+    setInterval(() => { if (!document.hidden) fetchLatestTelemetry(); }, POLL_MS);
+    setInterval(() => { if (!document.hidden) loadChartHistory(); }, CHART_REFRESH_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      fetchLatestTelemetry();
+      loadChartHistory();
+    });
   </script>
 </body>
 </html>

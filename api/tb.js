@@ -1,14 +1,25 @@
 // api/tb.js - Serverless Proxy ThingsBoard (Mendukung LoRa RSSI, Record Temporal, & Custom Host Admin)
+import { isValidSession } from './_auth.js';
+
 let cachedToken = null;
 let tokenExpiry = 0;
 let cachedHost = null;
 
-function isValidAdmin(req) {
-  const authHeader = req.headers.authorization || '';
-  const expectedToken = process.env.ADMIN_SESSION_TOKEN;
-  if (!expectedToken) return false;
-  return authHeader === `Bearer ${expectedToken}`;
-}
+const MINUTE = 60 * 1000;
+const RANGE_MS = { '1h': 60 * MINUTE, '6h': 6 * 60 * MINUTE, '24h': 24 * 60 * MINUTE, '7d': 7 * 24 * 60 * MINUTE };
+// Lebar rata-rata per titik; 0 = data mentah. Node mengirim tiap 30 detik, jadi rentang panjang
+// harus dirata-ratakan supaya seluruh rentang terwakili, bukan hanya data terbarunya.
+const BUCKET_MS = {
+  history: { '1h': 0, '6h': 5 * MINUTE, '24h': 15 * MINUTE, '7d': 60 * MINUTE },
+  records: { '1h': 0, '6h': 0, '24h': 5 * MINUTE, '7d': 30 * MINUTE },
+};
+// Cukup untuk 6 jam data mentah (720 paket + 720 heartbeat gateway)
+const RAW_LIMIT = 2000;
+const NUMERIC_KEYS = 'ph,tds,ec,water_temp,t,air_temp,temp,humidity,hum,rx_rssi,rx_age_s,rssi_lora';
+const LATEST_KEYS = `${NUMERIC_KEYS},status,phFault,tdsFault,node_mode`;
+
+// Durasi dosis ditentukan server, bukan oleh pemanggil
+const DOSE_MS = { dose_ab: 3000, dose_ph_down: 2000, dose_ph_up: 2000, dose_water: 5000 };
 
 function sanitizeHost(rawHost) {
   const fallback = (process.env.TB_HOST || 'https://thingsboard.cloud').trim().replace(/\/+$/, '');
@@ -66,7 +77,15 @@ export default async function handler(req, res) {
   const username = process.env.TB_USERNAME;
   const password = process.env.TB_PASSWORD;
 
-  const adminAuthorized = isValidAdmin(req);
+  const adminAuthorized = isValidSession(req.headers.authorization);
+  // Jangan diam-diam melayani sesi habis sebagai publik: perangkat yang dibaca bisa berbeda
+  if (req.headers.authorization && !adminAuthorized) {
+    return res.status(401).json({
+      ok: false,
+      sessionExpired: true,
+      error: 'Sesi operator sudah habis. Silakan masuk lagi.',
+    });
+  }
   const customHost = adminAuthorized
     ? (req.headers['x-tb-host'] || req.query?.tbHost || req.body?.tbHost)
     : null;
@@ -112,13 +131,20 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const mode = req.query.mode || 'latest';
-      // Mendukung kunci lengkap maupun kunci ringkas (t) dari gateway LoRa
-      const keys = 'ph,tds,ec,water_temp,t,air_temp,humidity,rssi_lora,snr_lora,status,node_mode';
-
       if (mode === 'latest') {
         const tbRes = await fetchWithRetry(
-          `${tbHost}/api/plugins/telemetry/DEVICE/${deviceId}/values/timeseries?keys=${keys}`
+          `${tbHost}/api/plugins/telemetry/DEVICE/${deviceId}/values/timeseries?keys=${LATEST_KEYS}`
         );
+        // Target operator untuk badge; kegagalan di sini tidak boleh menggagalkan telemetri
+        let targets = null;
+        try {
+          const attrRes = await fetchWithRetry(
+            `${tbHost}/api/plugins/telemetry/DEVICE/${deviceId}/values/attributes/SHARED_SCOPE?keys=target_ph_min,target_ph_max,target_tds_min,target_tds_max`
+          );
+          if (attrRes.ok) {
+            targets = Object.fromEntries((await attrRes.json()).map((a) => [a.key, a.value]));
+          }
+        } catch (_) {}
         if (!tbRes.ok) {
           throw new Error(`Gagal ambil telemetry terbaru (${tbRes.status})`);
         }
@@ -129,23 +155,22 @@ export default async function handler(req, res) {
           activeHost: tbHost,
           activeDeviceId: deviceId,
           telemetry: data,
+          targets,
         });
       }
 
       if (mode === 'history' || mode === 'records') {
-        const range = req.query.range || '1h';
-        const limit = Math.min(parseInt(req.query.limit || '120', 10) || 120, 500);
+        const range = Object.hasOwn(RANGE_MS, req.query.range || '') ? req.query.range : '1h';
+        const interval = BUCKET_MS[mode][range];
         const now = Date.now();
-        const rangeMsMap = {
-          '1h': 60 * 60 * 1000,
-          '6h': 6 * 60 * 60 * 1000,
-          '24h': 24 * 60 * 60 * 1000,
-          '7d': 7 * 24 * 60 * 60 * 1000,
-        };
-        const duration = rangeMsMap[range] || rangeMsMap['1h'];
-        const startTs = now - duration;
+        let startTs = now - RANGE_MS[range];
+        let query = `limit=${RAW_LIMIT}&agg=NONE`;
+        if (interval) {
+          startTs = Math.floor(startTs / interval) * interval;
+          query = `interval=${interval}&agg=AVG`;
+        }
 
-        const url = `${tbHost}/api/plugins/telemetry/DEVICE/${deviceId}/values/timeseries?keys=${keys}&startTs=${startTs}&endTs=${now}&limit=${limit}&agg=NONE`;
+        const url = `${tbHost}/api/plugins/telemetry/DEVICE/${deviceId}/values/timeseries?keys=${NUMERIC_KEYS}&startTs=${startTs}&endTs=${now}&${query}`;
         const tbRes = await fetchWithRetry(url);
         if (!tbRes.ok) {
           throw new Error(`Gagal ambil record historis (${tbRes.status})`);
@@ -156,7 +181,7 @@ export default async function handler(req, res) {
           source: 'thingsboard',
           activeHost: tbHost,
           range,
-          limit,
+          interval,
           telemetry: data,
         });
       }
@@ -169,7 +194,7 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: 'Akses ditolak. Login Admin diperlukan.' });
       }
 
-      const { action, method, params, attributes } = req.body || {};
+      const { action, method, attributes } = req.body || {};
 
       if (action === 'test_connection') {
         const testRes = await fetchWithRetry(`${tbHost}/api/device/${deviceId}`);
@@ -189,11 +214,22 @@ export default async function handler(req, res) {
       }
 
       if (action === 'rpc') {
+        if (!Object.hasOwn(DOSE_MS, method || '')) {
+          return res.status(400).json({ ok: false, error: 'Perintah dosis tidak dikenal.' });
+        }
+        // Dosis hanya diteruskan jika alat sendiri melaporkan bahwa pompanya terpasang
+        const modeRes = await fetchWithRetry(
+          `${tbHost}/api/plugins/telemetry/DEVICE/${deviceId}/values/timeseries?keys=node_mode`
+        );
+        const modeData = modeRes.ok ? await modeRes.json() : {};
+        if (modeData.node_mode?.[0]?.value !== 'full_actuator') {
+          return res.status(409).json({ ok: false, error: 'Alat di kebun tidak memiliki pompa dosis.' });
+        }
         const rpcRes = await fetchWithRetry(`${tbHost}/api/plugins/rpc/oneway/${deviceId}`, {
           method: 'POST',
           body: JSON.stringify({
-            method: method || 'setControl',
-            params: params || {},
+            method,
+            params: { duration_ms: DOSE_MS[method] },
           }),
         });
         if (!rpcRes.ok) {
@@ -215,7 +251,7 @@ export default async function handler(req, res) {
           const errMsg = await attrRes.text();
           throw new Error(`Update Shared Attributes gagal (${attrRes.status}): ${errMsg}`);
         }
-        return res.status(200).json({ ok: true, message: 'Target ideal tersinkron ke ESP32' });
+        return res.status(200).json({ ok: true, message: 'Target tersimpan di ThingsBoard' });
       }
 
       return res.status(400).json({ error: 'Action POST tidak valid.' });
