@@ -76,7 +76,7 @@
     .hero-body { padding-top: 14px; padding-bottom: 4px; }
     .hero-body h2, .page-title { font-size: clamp(32px, 8.4vw, 54px); line-height: 1.08; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; max-width: 15em; }
     .hero-body p { font-size: 17px; max-width: 46em; margin-top: 10px; }
-    .page-title { max-width: 1120px; padding-top: 10px; padding-bottom: 34px; }
+    .sky .page-title { max-width: 1120px; padding-top: 10px; padding-bottom: 34px; }
     .scene { display: block; width: 100%; height: 190px; margin-top: 6px; }
     .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 5s ease-in-out infinite alternate; }
     .wave { animation: drift 9s linear infinite; }
@@ -185,6 +185,32 @@
     .note { background: var(--tone-bg); color: var(--tone); border-radius: 16px; padding: 14px 16px; font-size: 15px; font-weight: 600; }
     .doses { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
+    /* Halaman Campur */
+    .mix-steps { display: grid; gap: 12px; margin-top: 18px; }
+    .mix-step { border-radius: 18px; padding: 16px 18px; background: var(--tone-bg); }
+    .mix-step h3 { font-size: 17px; font-weight: 800; color: var(--tone); }
+    .mix-step .amount { font-size: clamp(26px, 7vw, 36px); line-height: 1.2; font-weight: 800; letter-spacing: -.02em; margin: 4px 0; }
+    .sim-tag { align-self: flex-start; background: #FFC83D; color: #3B2600; font-weight: 800; font-size: 14px; padding: 6px 14px; border-radius: 999px; }
+    .pumps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 18px; }
+    .pump { text-align: center; font-size: 13px; font-weight: 700; line-height: 1.2; }
+    .pump b { display: grid; place-items: center; height: 54px; border-radius: 14px 14px 6px 6px; background: var(--liquid); color: #fff; font-size: 17px; }
+    .pump i { display: block; width: 8px; height: 44px; margin: 0 auto; border-radius: 0 0 4px 4px; background: var(--subtle); }
+    .pump.on i { background: repeating-linear-gradient(180deg, var(--liquid) 0 9px, transparent 9px 16px); animation: pour .35s linear infinite; }
+    .pump.on b { animation: buzz .16s linear infinite alternate; }
+    @keyframes pour { to { background-position: 0 16px; } }
+    @keyframes buzz { from { transform: translateX(-1px); } to { transform: translateX(1px); } }
+    .pump span { display: block; min-height: 32px; }
+    .tank { position: relative; height: 190px; border: 4px solid #B9D3CE; border-top: 0; border-radius: 0 0 26px 26px; overflow: hidden; background: #F5FAF9; }
+    .tank .water { position: absolute; inset: auto 0 0; box-shadow: 0 24px 0 24px var(--water-2, #0B7F84); clip-path: inset(0 -24px -24px); background: linear-gradient(var(--water, #12A596), var(--water-2, #0B7F84)); transition: height 1s, background 1s; }
+    .tank .water.t-warn { --water: #E39A2D; --water-2: #B8651C; } .tank .water.t-bad, .tank .water.t-none { --water: #8CA5AE; --water-2: #5E7A86; }
+    .tank .water.mixing { animation: slosh .5s ease-in-out infinite alternate; }
+    @keyframes slosh { from { transform: skewY(-1.2deg); } to { transform: skewY(1.2deg); } }
+    .tank dl { position: absolute; inset: auto 0 16px; display: flex; justify-content: space-evenly; color: #fff; text-align: center; text-shadow: 0 1px 5px rgba(0, 0, 0, .5); }
+    .tank dt { margin: 0; font-size: 13px; } .tank dd { color: #fff; font-size: 25px; font-weight: 800; line-height: 1.15; }
+    .sim-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 16px 18px; border-radius: 18px; background: var(--tone-bg); }
+    .sim-status p { flex: 1 1 220px; font-weight: 700; color: var(--tone); }
+    .log { margin-top: 14px; padding-left: 22px; color: var(--ink-2); font-size: 14px; }
+
     dialog { border: 0; border-radius: 26px; padding: 24px; width: min(410px, calc(100vw - 32px)); color: var(--ink); }
     dialog::backdrop { background: rgba(4, 40, 50, .65); }
     dialog h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
@@ -200,6 +226,8 @@
       nav { position: static; padding: 5px; background: rgba(4, 30, 40, .35); box-shadow: none; border-radius: 18px; }
       nav button { flex: none; flex-direction: row; min-height: 44px; padding: 0 18px; font-size: 15px; gap: 8px; border-radius: 13px; color: #fff; }
       nav svg { width: 20px; height: 20px; }
+      .pump { font-size: 15px; } .pump b { height: 64px; font-size: 20px; }
+      .tank { height: 220px; } .tank dd { font-size: 34px; }
       .hero-body { padding-top: 22px; }
       .hero-body p { font-size: 19px; }
       .scene { height: 236px; margin-top: 0; }
@@ -213,6 +241,7 @@
       .fields { grid-template-columns: repeat(4, 1fr); }
       #toastBox { bottom: 28px; }
     }
+    @media (min-width: 860px) and (max-width: 1020px) { nav button { padding: 0 11px; } nav button svg { display: none; } }
     @media (max-width: 859px) {
       .cols { display: grid; gap: 18px; }
       .seg { display: flex; width: 100%; }
@@ -236,6 +265,9 @@
     <nav aria-label="Menu utama">
         <button id="tab-dashboard" aria-current="page" onclick="switchTab('dashboard')">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 11C12 6 8 4 3 4c0 5 3 8 9 8M12 14c0-4 3-6 9-6 0 4-3 7-9 7" /></svg>Kondisi
+        </button>
+        <button id="tab-mix" onclick="switchTab('mix')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.500 15h9" /></svg>Campur
         </button>
         <button id="tab-records" onclick="switchTab('records')">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>Riwayat
@@ -322,7 +354,7 @@
           </span>
           <span class="unit">ppm</span>
           <span class="badge t-none" id="badge-tds">Memuat</span>
-          <span class="foot num">Ideal <span id="target-tds-label">1050–1200</span></span>
+          <span class="foot num">Ideal <span id="target-tds-label">1050–1400</span></span>
         </button>
         <button class="metric" id="card-water" onclick="selectMetric('water', true)">
           <span class="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0ZM12 9v8" /></svg>Suhu air</span>
@@ -440,6 +472,88 @@
       </div>
     </section>
 
+    <!-- ==================== CAMPUR ==================== -->
+    <section id="view-mix" class="view" hidden>
+      <div class="seg" role="group" aria-label="Pilih isi halaman">
+        <button id="mode-calc" aria-pressed="true" onclick="setMixMode('calc')">Hitung campuran</button>
+        <button id="mode-sim" aria-pressed="false" onclick="setMixMode('sim')">Simulasi 5 pompa</button>
+      </div>
+
+      <div id="mixCalc" class="view">
+        <div class="card">
+          <div class="head">
+            <div>
+              <h2>Berapa yang harus ditambahkan?</h2>
+              <p class="muted" id="mixSource"></p>
+            </div>
+            <button class="btn quiet" onclick="fillMixFromSensors()">Ambil dari sensor</button>
+          </div>
+          <div class="fields" oninput="updateMix()">
+            <div><label for="mixVolume">Isi tandon (liter)</label><input id="mixVolume" type="number" min="0.1" step="0.1" inputmode="decimal" /></div>
+            <div><label for="mixTds">TDS sekarang (ppm)</label><input id="mixTds" type="number" min="0" step="1" inputmode="decimal" /></div>
+            <div><label for="mixPh">pH sekarang</label><input id="mixPh" type="number" min="0" max="14" step="0.01" inputmode="decimal" /></div>
+            <div><label for="mixRaw">TDS air baku (ppm)</label><input id="mixRaw" type="number" min="0" step="1" inputmode="decimal" /></div>
+          </div>
+          <p class="muted"><strong>Air baku</strong> adalah air biasa sebelum diberi pupuk, misalnya air keran atau sumur. Celupkan sensor TDS ke air itu, lalu tulis angkanya di sini.</p>
+          <div id="mixSteps" class="mix-steps" aria-live="polite"></div>
+        </div>
+
+        <details class="card">
+          <summary>Buat hitungan lebih tepat</summary>
+          <p class="muted">Setiap merek punya kepekatan berbeda. Setelah mencoba satu kali, tulis hasilnya di sini. Takaran berikutnya akan mengikuti pupuk Anda.</p>
+          <h3 style="margin-top:16px">Hasil percobaan nutrisi</h3>
+          <div class="fields">
+            <div><label for="tryAb">Ditambah A dan B, masing-masing (ml)</label><input id="tryAb" type="number" min="0" step="0.1" inputmode="decimal" /></div>
+            <div><label for="tryTdsFrom">TDS sebelum</label><input id="tryTdsFrom" type="number" min="0" inputmode="decimal" /></div>
+            <div><label for="tryTdsTo">TDS sesudah</label><input id="tryTdsTo" type="number" min="0" inputmode="decimal" /></div>
+            <div style="align-self:end"><button class="btn" onclick="learnNutrient()">Simpan nutrisi</button></div>
+          </div>
+          <h3>Hasil percobaan pH</h3>
+          <div class="fields">
+            <div><label for="tryPhMl">Ditambah pH Up atau pH Down (ml)</label><input id="tryPhMl" type="number" min="0" step="0.1" inputmode="decimal" /></div>
+            <div><label for="tryPhFrom">pH sebelum</label><input id="tryPhFrom" type="number" min="0" max="14" step="0.01" inputmode="decimal" /></div>
+            <div><label for="tryPhTo">pH sesudah</label><input id="tryPhTo" type="number" min="0" max="14" step="0.01" inputmode="decimal" /></div>
+            <div style="align-self:end"><button class="btn" onclick="learnPh()">Simpan pH</button></div>
+          </div>
+          <p class="muted" id="mixLearned"></p>
+          <button class="btn quiet" style="margin-top:12px" onclick="resetMixLearning()">Hapus hasil percobaan</button>
+        </details>
+      </div>
+
+      <div id="mixSim" class="card" hidden>
+        <span class="sim-tag">SIMULASI · tidak menyalakan pompa asli</span>
+        <h2 style="margin-top:14px">Rancangan dosis dengan 5 pompa</h2>
+        <p class="muted">Pilih keadaan kebun, lalu tekan tombol yang disarankan. Semua angka di sini hanya contoh.</p>
+        <div class="tools" style="margin-top:14px">
+          <button class="btn quiet" onclick="startSim('low')">Nutrisi kurang</button>
+          <button class="btn quiet" onclick="startSim('high')">Terlalu pekat</button>
+          <button class="btn quiet" onclick="startSim('acid')">Terlalu asam</button>
+          <button class="btn quiet" onclick="startSim('base')">Terlalu basa</button>
+          <button class="btn quiet" onclick="startSim('fault')">Sensor rusak</button>
+        </div>
+        <div class="pumps">
+            <div class="pump" id="pump-a" style="--liquid:#08806F"><span>Nutrisi A</span><b>A</b><i></i></div>
+            <div class="pump" id="pump-b" style="--liquid:#C22F80"><span>Nutrisi B</span><b>B</b><i></i></div>
+            <div class="pump" id="pump-up" style="--liquid:#6A43DB"><span>pH Up</span><b>+</b><i></i></div>
+            <div class="pump" id="pump-down" style="--liquid:#B85108"><span>pH Down</span><b>−</b><i></i></div>
+            <div class="pump" id="pump-water" style="--liquid:#1767DB"><span>Air baku</span><b>Air</b><i></i></div>
+        </div>
+        <div class="tank">
+          <div class="water t-ok" id="simWater"></div>
+          <dl class="num">
+            <div><dt>pH</dt><dd id="simPh"></dd></div>
+            <div><dt>TDS (ppm)</dt><dd id="simTds"></dd></div>
+            <div><dt>Isi (liter)</dt><dd id="simVolume"></dd></div>
+          </dl>
+        </div>
+        <div class="sim-status t-none" id="simStatus" aria-live="polite">
+          <p id="simText"></p>
+          <button class="btn" id="simAction" onclick="runSimDose()"></button>
+        </div>
+        <ol class="log" id="simLog" reversed></ol>
+      </div>
+    </section>
+
     <!-- ==================== RIWAYAT ==================== -->
     <section id="view-records" class="view" hidden>
       <div class="card">
@@ -484,18 +598,22 @@
       <form class="card" onsubmit="saveTargetAttributes(event)">
         <h2>Batas ideal tanaman</h2>
         <p class="muted">Dipakai untuk menilai kondisi kebun di halaman ini. Layar pada alat memakai batasnya sendiri, jadi perubahan di sini tidak mengubah status di alat.</p>
+        <div class="tools" style="margin-top:14px">
+          <button type="button" class="btn quiet admin-only" onclick="fillPreset(600, 700)" disabled>Kangkung minggu pertama</button>
+          <button type="button" class="btn quiet admin-only" onclick="fillPreset(1050, 1400)" disabled>Kangkung setelah minggu pertama</button>
+        </div>
         <div class="fields">
           <div><label for="inputTargetPhMin">pH terendah</label><input id="inputTargetPhMin" class="admin-only" type="number" step="0.1" min="0" max="14" value="5.5" required disabled /></div>
           <div><label for="inputTargetPhMax">pH tertinggi</label><input id="inputTargetPhMax" class="admin-only" type="number" step="0.1" min="0" max="14" value="6.5" required disabled /></div>
           <div><label for="inputTargetTdsMin">TDS terendah (ppm)</label><input id="inputTargetTdsMin" class="admin-only" type="number" step="10" min="0" value="1050" required disabled /></div>
-          <div><label for="inputTargetTdsMax">TDS tertinggi (ppm)</label><input id="inputTargetTdsMax" class="admin-only" type="number" step="10" min="0" value="1200" required disabled /></div>
+          <div><label for="inputTargetTdsMax">TDS tertinggi (ppm)</label><input id="inputTargetTdsMax" class="admin-only" type="number" step="10" min="0" value="1400" required disabled /></div>
         </div>
         <button class="btn admin-only" disabled>Simpan batas ideal</button>
       </form>
 
       <div class="card" id="noPumpNote">
         <h2>Dosis otomatis</h2>
-        <p class="muted">Belum tersedia karena alat di kebun hanya memantau dan tidak melaporkan adanya pompa. Nutrisi, pH, dan air ditambahkan secara manual mengikuti petunjuk di halaman Kondisi.</p>
+        <p class="muted">Belum tersedia karena alat di kebun tidak melaporkan adanya pompa dosis. Nutrisi, pH, dan air dicampur manual dengan takaran dari halaman Campur. Simulasi 5 pompa juga ada di sana.</p>
       </div>
 
       <details class="card">
@@ -572,9 +690,9 @@
     let doseLockedUntil = 0;
     let toastTimer = 0;
 
-    // Nilai bawaan sama dengan PH_MIN/PH_MAX/TDS_MIN/TDS_MAX di firmware pemancar,
-    // diganti oleh Shared Attributes ThingsBoard jika tersedia
-    let activeTargets = { target_ph_min: 5.5, target_ph_max: 6.5, target_tds_min: 1050, target_tds_max: 1200 };
+    // Nilai bawaan: standar kangkung hidroponik, diganti oleh Shared Attributes ThingsBoard jika
+    // tersedia. Samakan PH_MIN/PH_MAX/TDS_MIN/TDS_MAX di firmware pemancar agar LCD sejalan.
+    let activeTargets = { target_ph_min: 5.5, target_ph_max: 6.5, target_tds_min: 1050, target_tds_max: 1400 };
 
     // zone: [batas bawah, batas atas] ideal (null = tidak ada batas); scale: ujung batang pada kartu
     const METRICS = {
@@ -620,16 +738,17 @@
     }
 
     function switchTab(tabName) {
-      ['dashboard', 'records', 'settings'].forEach((name) => {
+      ['dashboard', 'mix', 'records', 'settings'].forEach((name) => {
         $(`view-${name}`).hidden = name !== tabName;
         if (name === tabName) $(`tab-${name}`).setAttribute('aria-current', 'page');
         else $(`tab-${name}`).removeAttribute('aria-current');
       });
       $('heroScene').hidden = tabName !== 'dashboard';
       $('pageTitle').hidden = tabName === 'dashboard';
-      $('pageTitle').textContent = tabName === 'records' ? 'Riwayat kebun' : 'Pengaturan';
+      $('pageTitle').textContent = { mix: 'Campur larutan', records: 'Riwayat kebun', settings: 'Pengaturan' }[tabName] || '';
       window.scrollTo(0, 0);
       if (tabName === 'records') fetchSensorRecords();
+      if (tabName === 'mix') fillMixFromSensors();
     }
 
     // ---------- Server ----------
@@ -773,7 +892,7 @@
       const ph = usable('ph'), tds = usable('tds'), water = usable('water'), air = usable('air');
       const t = activeTargets;
       const issues = [];
-      const add = (tone, title, text, steps) => issues.push({ tone, title, text, steps });
+      const add = (tone, title, text, steps, calc = false) => issues.push({ tone, title, text, steps, calc });
 
       const anyFresh = ['ph', 'tds', 'water', 'air', 'rssi'].some((k) => r[k] && !r[k].stale);
       if (!anyFresh) {
@@ -800,14 +919,14 @@
         const cause = air !== null && air >= 30
           ? `Udara panas (${air.toFixed(1)} °C) membuat air cepat menguap sehingga larutan memekat.`
           : 'Larutan lebih pekat dari kebutuhan tanaman.';
-        add('warn', `Nutrisi terlalu pekat: ${Math.round(tds)} ppm`, cause, ['Tambahkan air baku sedikit demi sedikit, jangan menambah AB Mix.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`]);
+        add('warn', `Nutrisi terlalu pekat: ${Math.round(tds)} ppm`, cause, ['Tambahkan air baku sedikit demi sedikit, jangan menambah AB Mix.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`], true);
       } else if (tds !== null && tds < t.target_tds_min) {
-        add('warn', `Nutrisi kurang: ${Math.round(tds)} ppm`, 'Larutan terlalu encer untuk tanaman.', ['Tambahkan larutan A dan B dalam jumlah sama. Jangan mencampur keduanya langsung saat masih pekat.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`]);
+        add('warn', `Nutrisi kurang: ${Math.round(tds)} ppm`, 'Larutan terlalu encer untuk tanaman.', ['Tambahkan larutan A dan B dalam jumlah sama. Jangan mencampur keduanya langsung saat masih pekat.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`], true);
       }
       if (ph !== null && ph < t.target_ph_min) {
-        add('warn', `Larutan terlalu asam: pH ${ph.toFixed(2)}`, 'Kalsium dan magnesium lebih sulit diserap akar.', ['Tambahkan pH Up sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`]);
+        add('warn', `Larutan terlalu asam: pH ${ph.toFixed(2)}`, 'Kalsium dan magnesium lebih sulit diserap akar.', ['Tambahkan pH Up sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`], true);
       } else if (ph !== null && ph > t.target_ph_max) {
-        add('warn', `Larutan terlalu basa: pH ${ph.toFixed(2)}`, 'Besi dan fosfor lebih sulit diserap, sehingga daun bisa menguning.', ['Tambahkan pH Down sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`]);
+        add('warn', `Larutan terlalu basa: pH ${ph.toFixed(2)}`, 'Besi dan fosfor lebih sulit diserap, sehingga daun bisa menguning.', ['Tambahkan pH Down sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`], true);
       }
 
       if (r.problems.ph === 'uncal') {
@@ -870,6 +989,17 @@
           return li;
         }));
         box.append(title, ...(issue.text ? [text] : []), list);
+        if (issue.calc) {
+          const link = document.createElement('button');
+          link.className = 'btn';
+          link.style.marginTop = '12px';
+          link.textContent = 'Hitung takarannya';
+          link.onclick = () => {
+            setMixMode('calc');
+            switchTab('mix');
+          };
+          box.append(link);
+        }
         return box;
       }));
     }
@@ -934,8 +1064,15 @@
         // fetch melempar TypeError hanya jika jaringan putus, bukan saat server menjawab error
         connOffline = err instanceof TypeError;
       }
+      const first = !loaded;
       loaded = true;
       renderTelemetry();
+      if (first) {
+        // Halaman Campur bisa saja dibuka sebelum data dan batas ideal tiba
+        if (!sim.busy && !sim.doses) startSim('low');
+        if (!$('view-mix').hidden && !$('mixTds').value && !$('mixPh').value) fillMixFromSensors();
+        else if (!$('view-mix').hidden) updateMix();
+      }
     }
 
     // ---------- Grafik ----------
@@ -1330,6 +1467,236 @@
       modal.showModal();
     }
 
+    function fillPreset(tdsMin, tdsMax) {
+      $('inputTargetPhMin').value = 5.5;
+      $('inputTargetPhMax').value = 6.5;
+      $('inputTargetTdsMin').value = tdsMin;
+      $('inputTargetTdsMax').value = tdsMax;
+      showToast('Angka sudah diisi. Tekan "Simpan batas ideal" untuk memakainya.');
+    }
+
+    // ---------- Kalkulator campuran ----------
+    // nutrient: kenaikan ppm jika 1 ml A + 1 ml B ditambahkan ke 1 liter larutan. Nilai awal memakai
+    // anggapan 5 ml A + 5 ml B per liter = sekitar 1000 ppm, jadi takaran pertama hanya setengahnya.
+    // phUp/phDown: perubahan pH jika 1 ml ditambahkan ke 1 liter; null sampai ada hasil percobaan.
+    const MIX_DEFAULTS = { volume: 5, raw: 150, nutrient: 200, nutrientLearned: false, phUp: null, phDown: null };
+    let mix = { ...MIX_DEFAULTS };
+    try {
+      mix = { ...MIX_DEFAULTS, ...JSON.parse(localStorage.getItem('ecohydro_mix') || '{}') };
+    } catch (_) {}
+    const saveMix = () => localStorage.setItem('ecohydro_mix', JSON.stringify(mix));
+
+    const readNumber = (id) => {
+      const value = parseFloat($(id).value);
+      return Number.isFinite(value) && value >= 0 ? value : null;
+    };
+    const fmtMl = (v) => `${v < 10 ? Math.max(0.1, v).toFixed(1) : Math.round(v)} ml`;
+    const fmtLiter = (v) => (v < 1 ? `${Math.max(10, Math.round(v * 100) * 10)} ml` : `${v.toFixed(1)} liter`);
+
+    function setMixMode(mode) {
+      $('mixCalc').hidden = mode !== 'calc';
+      $('mixSim').hidden = mode !== 'sim';
+      $('mode-calc').setAttribute('aria-pressed', String(mode === 'calc'));
+      $('mode-sim').setAttribute('aria-pressed', String(mode === 'sim'));
+    }
+
+    // Hanya pembacaan baru dari sensor sehat yang diisikan; sisanya diketik sendiri
+    function fillMixFromSensors() {
+      const r = getReadings();
+      const usable = (name) => r[name] && !r[name].stale && !r.problems[name];
+      $('mixVolume').value = mix.volume;
+      $('mixRaw').value = mix.raw;
+      $('mixTds').value = usable('tds') ? Math.round(r.tds.value) : '';
+      $('mixPh').value = usable('ph') ? r.ph.value.toFixed(2) : '';
+      const missing = [['TDS', 'tds'], ['pH', 'ph']].filter(([, k]) => !usable(k)).map(([label]) => label);
+      $('mixSource').textContent = missing.length
+        ? `${missing.join(' dan ')} belum terbaca dari sensor. Ketik angkanya jika Anda mengukur sendiri.`
+        : 'Angka diambil dari sensor. Anda boleh mengubahnya.';
+      updateMix();
+    }
+
+    // Mengembalikan langkah pencampuran. Sasaran adalah tengah batas ideal.
+    function calculateMix({ volume, raw, tds, ph }) {
+      const t = activeTargets;
+      const steps = [];
+      const add = (tone, title, amount, text) => steps.push({ tone, title, amount, text });
+      if (!volume) return [{ tone: 'none', title: 'Isi tandon belum diketik', amount: '', text: 'Tulis berapa liter larutan di tandon.' }];
+
+      const tdsGoal = Math.round((t.target_tds_min + t.target_tds_max) / 2);
+      let tdsOk = false;
+      if (tds === null) add('none', 'Nutrisi', '', 'Isi TDS sekarang untuk menghitung nutrisi.');
+      else if (tds < t.target_tds_min) {
+        const total = ((tdsGoal - tds) * volume) / mix.nutrient;
+        const first = total / 2;
+        add('warn', 'Nutrisi kurang', `${fmtMl(first)} A + ${fmtMl(first)} B`,
+          `Masukkan A, aduk, baru masukkan B. Aduk 5 menit, lalu ukur lagi. Ini setengah dari perkiraan ${fmtMl(total)} per botol untuk mencapai ${tdsGoal} ppm, supaya tidak kelebihan.${mix.nutrientLearned ? '' : ' Perkiraan memakai takaran umum, jadi ikuti label pupuk jika berbeda.'}`);
+      } else if (tds > t.target_tds_max) {
+        if (raw === null) add('none', 'Nutrisi terlalu pekat', '', 'Isi TDS air baku untuk menghitung jumlah air.');
+        else if (raw >= tdsGoal) add('bad', 'Air baku tidak cocok', '', `TDS air baku (${Math.round(raw)} ppm) terlalu tinggi untuk mengencerkan larutan. Pakai air lain, misalnya air hujan bersih atau air RO.`);
+        else {
+          const water = (volume * (tds - tdsGoal)) / (tdsGoal - raw);
+          const swap = (volume * (tds - tdsGoal)) / (tds - raw);
+          add('warn', 'Nutrisi terlalu pekat', `Tambah ${fmtLiter(water)} air baku`,
+            `Jika tandon tidak muat, buang ${fmtLiter(swap)} larutan lalu ganti dengan air baku sebanyak itu. Aduk 5 menit, lalu ukur lagi. Sasarannya ${tdsGoal} ppm.`);
+        }
+      } else {
+        tdsOk = true;
+        add('ok', 'Nutrisi sudah pas', '', `${Math.round(tds)} ppm, dalam batas ${t.target_tds_min}–${t.target_tds_max} ppm.`);
+      }
+
+      if (ph === null) add('none', 'Keasaman (pH)', '', 'Isi pH sekarang untuk menghitung pH.');
+      else if (ph >= t.target_ph_min && ph <= t.target_ph_max) add('ok', 'pH sudah pas', '', `pH ${ph.toFixed(2)}, dalam batas ${t.target_ph_min}–${t.target_ph_max}.`);
+      else if (tds !== null && !tdsOk) add('none', 'pH belakangan', '', `pH sekarang ${ph.toFixed(2)}. Selesaikan nutrisi dulu, karena pupuk dan air ikut mengubah pH. Setelah itu ukur pH lagi.`);
+      else {
+        const acid = ph < t.target_ph_min;
+        const name = acid ? 'pH Up' : 'pH Down';
+        const strength = acid ? mix.phUp : mix.phDown;
+        const goal = (t.target_ph_min + t.target_ph_max) / 2;
+        const amount = strength ? (Math.abs(goal - ph) * volume) / strength / 2 : volume * 0.1;
+        add('warn', acid ? 'Larutan terlalu asam' : 'Larutan terlalu basa', `${fmtMl(amount)} ${name}`,
+          strength
+            ? 'Ini setengah dari perkiraan, berdasarkan hasil percobaan Anda. Aduk 5 menit, lalu ukur lagi.'
+            : `Ini takaran percobaan yang kecil. Pakai yang lebih sedikit jika label botol menyebutkan begitu. Aduk 5 menit, ukur lagi, lalu catat hasilnya di "Buat hitungan lebih tepat".`);
+      }
+      return steps;
+    }
+
+    function updateMix() {
+      const input = { volume: readNumber('mixVolume'), raw: readNumber('mixRaw'), tds: readNumber('mixTds'), ph: readNumber('mixPh') };
+      if (input.volume) mix.volume = input.volume;
+      if (input.raw !== null) mix.raw = input.raw;
+      saveMix();
+      $('mixSteps').replaceChildren(...calculateMix(input).map((step) => {
+        const box = document.createElement('div');
+        box.className = `mix-step t-${step.tone}`;
+        [['h3', '', step.title], ['p', 'amount num', step.amount], ['p', '', step.text]].forEach(([tag, className, text]) => {
+          if (!text) return;
+          const el = document.createElement(tag);
+          el.className = className;
+          el.textContent = text;
+          box.append(el);
+        });
+        return box;
+      }));
+      const ph = (v, name) => (v ? `${name}: 1 ml mengubah pH sekitar ${(v / mix.volume).toFixed(2)}` : `${name}: belum dicoba`);
+      $('mixLearned').textContent = `Yang dipakai untuk ${mix.volume} liter: 1 ml A + 1 ml B menaikkan sekitar ${Math.round(mix.nutrient / mix.volume)} ppm${mix.nutrientLearned ? '' : ' (takaran umum)'} · ${ph(mix.phUp, 'pH Up')} · ${ph(mix.phDown, 'pH Down')}.`;
+    }
+
+    function learnNutrient() {
+      const ml = readNumber('tryAb'), from = readNumber('tryTdsFrom'), to = readNumber('tryTdsTo');
+      if (!ml || from === null || to === null || to <= from) {
+        showToast('Isi ketiga angka. TDS sesudah harus lebih tinggi dari sebelum.', true);
+        return;
+      }
+      mix.nutrient = ((to - from) * mix.volume) / ml;
+      mix.nutrientLearned = true;
+      updateMix();
+      showToast('Hasil percobaan nutrisi tersimpan.');
+    }
+
+    function learnPh() {
+      const ml = readNumber('tryPhMl'), from = readNumber('tryPhFrom'), to = readNumber('tryPhTo');
+      if (!ml || from === null || to === null || to === from) {
+        showToast('Isi ketiga angka. pH sebelum dan sesudah harus berbeda.', true);
+        return;
+      }
+      mix[to > from ? 'phUp' : 'phDown'] = (Math.abs(to - from) * mix.volume) / ml;
+      updateMix();
+      showToast(`Hasil percobaan ${to > from ? 'pH Up' : 'pH Down'} tersimpan.`);
+    }
+
+    function resetMixLearning() {
+      Object.assign(mix, { nutrient: MIX_DEFAULTS.nutrient, nutrientLearned: false, phUp: null, phDown: null });
+      updateMix();
+      showToast('Kembali memakai takaran umum.');
+    }
+
+    // ---------- Simulasi 5 pompa ----------
+    // Berjalan sepenuhnya di browser: tidak ada permintaan ke server atau alat.
+    const SIM_CAPACITY = 8;
+    const SIM_MAX_DOSES = 6;
+    const SIM_ACTIONS = {
+      ab: { pumps: ['a', 'b'], button: 'Tambah nutrisi A + B', reason: 'Nutrisi kurang.', apply: (s) => { s.tds += 200; } },
+      water: { pumps: ['water'], button: 'Tambah air', reason: 'Larutan terlalu pekat.', apply: (s) => { s.tds = (s.tds * s.volume + 150) / (s.volume + 1); s.volume += 1; } },
+      up: { pumps: ['up'], button: 'Tambah pH Up', reason: 'Larutan terlalu asam.', apply: (s) => { s.ph += 0.3; } },
+      down: { pumps: ['down'], button: 'Tambah pH Down', reason: 'Larutan terlalu basa.', apply: (s) => { s.ph -= 0.3; } },
+    };
+    let sim = null;
+
+    function decideSim() {
+      const t = activeTargets;
+      if (sim.fault) return { tone: 'bad', text: 'Sensor pH rusak. Semua pompa dikunci sampai sensor diperbaiki.' };
+      let action = null;
+      if (sim.tds < t.target_tds_min) action = 'ab';
+      else if (sim.tds > t.target_tds_max) action = 'water';
+      else if (sim.ph < t.target_ph_min) action = 'up';
+      else if (sim.ph > t.target_ph_max) action = 'down';
+      if (!action) return { tone: 'ok', text: 'Larutan sudah ideal. Tidak ada pompa yang perlu menyala.' };
+      if (sim.doses >= SIM_MAX_DOSES) return { tone: 'bad', text: `Sudah ${SIM_MAX_DOSES} dosis dalam satu jam. Pompa dikunci, periksa kebun.` };
+      if (action === 'water' && sim.volume + 1 > SIM_CAPACITY) return { tone: 'bad', text: 'Tandon penuh. Buang sebagian larutan lebih dulu.' };
+      return { tone: 'warn', text: `${SIM_ACTIONS[action].reason} Tekan tombol untuk memperbaiki.`, action };
+    }
+
+    function renderSim() {
+      const decision = decideSim();
+      $('simPh').textContent = sim.fault ? '--' : sim.ph.toFixed(1);
+      $('simTds').textContent = Math.round(sim.tds);
+      $('simVolume').textContent = sim.volume.toFixed(1);
+      $('simWater').style.height = `${(sim.volume / SIM_CAPACITY) * 100}%`;
+      $('simWater').className = `water t-${decision.tone}${sim.mixing ? ' mixing' : ''}`;
+      document.querySelectorAll('.pump').forEach((el) => el.classList.toggle('on', el.id === `pump-${sim.pump}`));
+      setTone($('simStatus'), sim.busy ? 'none' : decision.tone);
+      $('simText').textContent = sim.busy || decision.text;
+      $('simAction').hidden = Boolean(sim.busy) || !decision.action;
+      if (decision.action) $('simAction').textContent = SIM_ACTIONS[decision.action].button;
+      $('simLog').replaceChildren(...sim.log.map((text) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }));
+    }
+
+    function startSim(scenario) {
+      const t = activeTargets;
+      const tds = (t.target_tds_min + t.target_tds_max) / 2;
+      const ph = (t.target_ph_min + t.target_ph_max) / 2;
+      const change = {
+        low: { tds: t.target_tds_min - 250 },
+        high: { tds: t.target_tds_max + 400 },
+        acid: { ph: t.target_ph_min - 0.5 },
+        base: { ph: t.target_ph_max + 0.5 },
+        fault: { fault: true },
+      }[scenario];
+      // Objek baru sekaligus membatalkan dosis simulasi lama yang masih berjalan
+      sim = { tds, ph, volume: 5, fault: false, doses: 0, busy: '', pump: '', mixing: false, log: [], ...change };
+      renderSim();
+    }
+
+    async function runSimDose() {
+      const current = sim;
+      const { action } = decideSim();
+      if (!action || current.busy) return;
+      const { pumps, apply, button } = SIM_ACTIONS[action];
+      const names = { a: 'nutrisi A', b: 'nutrisi B', up: 'pH Up', down: 'pH Down', water: 'air baku' };
+      // false jika pengguna sudah memilih keadaan lain
+      const step = async (change, ms) => {
+        Object.assign(current, change);
+        renderSim();
+        await new Promise((done) => setTimeout(done, ms));
+        return sim === current;
+      };
+      const before = `TDS ${Math.round(current.tds)}, pH ${current.ph.toFixed(1)}`;
+      for (const name of pumps) {
+        if (!(await step({ busy: `Pompa ${names[name]} menyala...`, pump: name }, 1300))) return;
+      }
+      apply(current);
+      if (!(await step({ busy: 'Menunggu larutan tercampur. Aslinya 5 menit, di sini dipercepat.', pump: '', mixing: true }, 2200))) return;
+      current.doses += 1;
+      current.log.unshift(`${button}: ${before} → TDS ${Math.round(current.tds)}, pH ${current.ph.toFixed(1)}`);
+      Object.assign(current, { busy: '', mixing: false });
+      renderSim();
+    }
+
     // ---------- Sambungan server ----------
     function showServerResult(text, tone) {
       $('serverTestResult').textContent = text;
@@ -1387,6 +1754,7 @@
 
     // ---------- Mulai ----------
     updateAdminUI();
+    startSim('low');
     fetchLatestTelemetry();
     // Chart.js dimuat dengan defer, jadi grafik menunggu dokumen selesai
     document.addEventListener('DOMContentLoaded', () => loadChartHistory());
