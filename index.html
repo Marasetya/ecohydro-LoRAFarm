@@ -3,238 +3,353 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#F6F5F0" />
-  <title>LoRA Farm — Pemantauan Kebun Pakcoy</title>
+  <meta name="theme-color" content="#053B44" />
+  <title>LoRA Farm — Pantau Kebun Hidroponik</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --canvas: #F6F5F0;
+      --page: #EDF6F4;
       --surface: #FFFFFF;
-      --subtle: #EFECE6;
-      --ink: #18231C;
-      --ink-2: #4A574F;
-      --line: #DEDACF;
-      --accent: #1E4D36;
-      --accent-dark: #163A28;
-      --ok: #1E6B45;    --ok-bg: #E6F2EA;
-      --warn: #8A4B00;  --warn-bg: #FFF1D6;
-      --bad: #A32020;   --bad-bg: #FDE9E7;
-      --none: #4A574F;  --none-bg: #EFECE6;
+      --subtle: #E3EFEC;
+      --ink: #0B2B31;
+      --ink-2: #466068;
+      --line: #D3E4E0;
+      --accent: #08706D;
+      --accent-dark: #05504F;
+      --ok: #0B6B45;    --ok-bg: #D8F5E4;
+      --warn: #8A4300;  --warn-bg: #FFEBC7;
+      --bad: #B01735;   --bad-bg: #FFE0E3;
+      --none: #466068;  --none-bg: #E3EFEC;
+      --shadow: 0 10px 30px -12px rgba(5, 59, 68, .22);
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body {
       margin: 0;
-      font: 400 16px/1.5 Inter, system-ui, -apple-system, sans-serif;
-      background: var(--canvas);
+      font: 500 16px/1.5 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--page);
       color: var(--ink);
-      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      padding-bottom: calc(104px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
     }
     h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
     button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
     button:disabled { cursor: not-allowed; opacity: .5; }
-    :focus-visible { outline: 3px solid #4C9A73; outline-offset: 2px; }
+    :focus-visible { outline: 3px solid #FFC83D; outline-offset: 2px; }
     .num { font-variant-numeric: tabular-nums; }
     .muted { color: var(--ink-2); font-size: 14px; }
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 
-    /* Warna kondisi, dipakai bersama oleh badge, kartu, dan panel utama */
+    /* Warna kondisi, dipakai bersama oleh badge, catatan, dan alur alat */
     .t-ok { --tone: var(--ok); --tone-bg: var(--ok-bg); }
     .t-warn { --tone: var(--warn); --tone-bg: var(--warn-bg); }
     .t-bad { --tone: var(--bad); --tone-bg: var(--bad-bg); }
     .t-none { --tone: var(--none); --tone-bg: var(--none-bg); }
 
-    /* Kepala halaman */
-    .top { background: var(--surface); border-bottom: 1px solid var(--line); }
-    .top .wrap { display: flex; align-items: center; gap: 12px; min-height: 68px; }
-    .logo { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
-    .top h1 { font-size: 17px; font-weight: 700; line-height: 1.3; }
-    .conn { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink-2); }
-    .conn i { width: 9px; height: 9px; border-radius: 50%; background: var(--tone); flex: none; }
+    /* Pemandangan kebun: langit, daun, dan air mengikuti kondisi */
+    .sky { color: #fff; background: linear-gradient(170deg, var(--s1), var(--s2) 52%, var(--s3)); }
+    .sky.t-ok { --s1: #04323F; --s2: #067A78; --s3: #2CC6A0; --leaf: #C8F04E; --leaf-2: #8FD13A; --w1: #12A596; --w2: #0B8488; --sun: #FFE27A; }
+    .sky.t-warn { --s1: #46215E; --s2: #B4432F; --s3: #FFB340; --leaf: #E9DC4C; --leaf-2: #C2B32E; --w1: #8E4A94; --w2: #66397F; --sun: #FFE9A8; }
+    .sky.t-bad { --s1: #35103F; --s2: #A3173F; --s3: #FF7A59; --leaf: #E5B85A; --leaf-2: #BC8A3C; --w1: #7E2F78; --w2: #571F62; --sun: #FFC3A1; }
+    .sky.t-none { --s1: #14242F; --s2: #35505F; --s3: #7F9DAA; --leaf: #B4C6C0; --leaf-2: #8FA59E; --w1: #5B7B89; --w2: #456371; --sun: #C9D8DC; }
+
+    .top { display: flex; align-items: center; gap: 12px; min-height: 76px; }
+    .logo { width: 44px; height: 44px; border-radius: 14px; background: #C8F04E; color: #04323F; display: grid; place-items: center; flex: none; }
+    .logo svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .top h1 { font-size: 19px; font-weight: 800; line-height: 1.25; }
+    .conn { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+    .conn i { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); flex: none; }
+    .conn.t-ok { --dot: #C8F04E; } .conn.t-warn { --dot: #FFC83D; } .conn.t-bad { --dot: #FF9C8A; } .conn.t-none { --dot: #C9D8DC; }
+    .conn.t-ok i { animation: pulse 2s ease-out infinite; }
     .grow { flex: 1; min-width: 0; }
 
-    .btn { min-height: 44px; padding: 8px 18px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; font-size: 15px; background: var(--accent); color: #fff; }
+    .btn { min-height: 48px; padding: 8px 20px; border-radius: 14px; border: 2px solid transparent; font-weight: 700; font-size: 15px; background: var(--accent); color: #fff; }
     .btn:hover:not(:disabled) { background: var(--accent-dark); }
     .btn.quiet { background: var(--surface); color: var(--ink); border-color: var(--line); }
     .btn.quiet:hover:not(:disabled) { background: var(--subtle); }
+    .btn.glass { background: rgba(4, 30, 40, .28); border-color: rgba(255, 255, 255, .45); }
+    .btn.glass:hover { background: rgba(4, 30, 40, .5); }
 
-    /* Navigasi: bilah bawah di HP, tab di layar lebar */
-    nav { position: fixed; inset: auto 0 0 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom); }
-    nav button { flex: 1; min-height: 64px; border: 0; background: none; color: var(--ink-2); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-    nav button[aria-current="page"] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
-    nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .hero-body { padding-top: 14px; padding-bottom: 4px; }
+    .hero-body h2, .page-title { font-size: clamp(32px, 8.4vw, 54px); line-height: 1.08; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; max-width: 15em; }
+    .hero-body p { font-size: 17px; max-width: 46em; margin-top: 10px; }
+    .page-title { max-width: 1120px; padding-top: 10px; padding-bottom: 34px; }
+    .scene { display: block; width: 100%; height: 190px; margin-top: 6px; }
+    .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 5s ease-in-out infinite alternate; }
+    .wave { animation: drift 9s linear infinite; }
+    .wave.b { animation-duration: 14s; animation-direction: reverse; }
+    .bubble { fill: #fff; opacity: 0; animation: rise 4s ease-in infinite; }
+    /* Air dan tanaman diam saat tidak ada data yang masuk */
+    .still .sway, .still .wave, .still .bubble { animation-play-state: paused; }
+    .still .bubble { display: none; }
+    @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+    @keyframes drift { to { transform: translateX(300px); } }
+    @keyframes rise { 10% { opacity: .65; } 100% { transform: translateY(-58px); opacity: 0; } }
+    @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(200, 240, 78, .6); } to { box-shadow: 0 0 0 10px rgba(200, 240, 78, 0); } }
+    @keyframes flow { to { background-position: 16px 0; } }
 
-    main.wrap { padding-top: 16px; }
-    .view { display: grid; gap: 16px; }
+    /* Navigasi: bilah melayang di HP, di dalam kepala halaman pada layar lebar */
+    nav { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: flex; gap: 4px; padding: 6px; background: #04323F; border-radius: 22px; box-shadow: 0 14px 34px -10px rgba(4, 50, 63, .6); }
+    nav button { flex: 1; min-height: 58px; border: 0; border-radius: 17px; background: none; color: #D5E9E6; font-size: 13px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    nav button[aria-current="page"] { background: #C8F04E; color: #04323F; }
+    nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+    main.wrap { padding-top: 10px; }
+    .view { display: grid; gap: 18px; }
     .view > * { min-width: 0; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-    .card h2 { font-size: 18px; font-weight: 700; }
-    .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .card { background: var(--surface); border-radius: 24px; padding: 20px; box-shadow: var(--shadow); }
+    .card h2, .issues h2 { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+    .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
 
-    /* Panel utama: kondisi kebun dan tindakan */
-    .hero { background: var(--tone-bg); border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent); border-radius: 14px; padding: 20px; }
-    .hero-top { display: flex; gap: 14px; align-items: flex-start; }
-    .hero-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--tone); color: #fff; display: grid; place-items: center; font-size: 24px; font-weight: 700; flex: none; }
-    .hero h2 { font-size: 24px; line-height: 1.25; font-weight: 700; color: var(--tone); text-wrap: balance; }
-    .issues { display: grid; gap: 12px; margin-top: 16px; }
-    .issue { background: var(--surface); border-radius: 10px; padding: 14px 16px; }
-    .issue h3 { font-size: 16px; font-weight: 700; }
-    .issue ol { margin-top: 8px; padding-left: 22px; }
-    .issue li + li { margin-top: 4px; }
+    /* Tindakan yang bisa dicentang */
+    .issues { display: grid; gap: 14px; }
+    .issue { background: var(--surface); border-radius: 24px; padding: 18px 20px; box-shadow: var(--shadow); }
+    .issue h3 { font-size: 18px; font-weight: 800; color: var(--tone); }
+    .issue ul { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 8px; }
+    .issue label { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--tone-bg); font-size: 16px; font-weight: 600; cursor: pointer; }
+    .issue input { appearance: none; width: 26px; height: 26px; min-height: 0; padding: 0; margin: 0; flex: none; border: 2px solid var(--tone); border-radius: 50%; background: #fff; display: grid; place-items: center; }
+    .issue input:checked { background: var(--ok); border-color: var(--ok); }
+    .issue input:checked::after { content: "✓"; color: #fff; font-size: 16px; line-height: 1; }
+    .issue input:checked + span { text-decoration: line-through; opacity: .7; }
 
-    /* Kartu pembacaan */
+    /* Kartu pembacaan dengan busur ukur */
     .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .metric { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .metric:hover { border-color: var(--accent); }
-    .metric[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-    .metric .name { font-weight: 600; font-size: 15px; }
-    .metric .value { font-size: 32px; line-height: 1.1; font-weight: 700; }
-    .metric .value small { font-size: 14px; font-weight: 500; color: var(--ink-2); }
-    .metric .foot { font-size: 13px; color: var(--ink-2); margin-top: auto; }
-    .badge { align-self: flex-start; display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--tone-bg); color: var(--tone); }
-    .is-stale { opacity: .45; }
-    .gauge { position: relative; height: 8px; border-radius: 4px; background: var(--subtle); margin: 4px 0; }
-    .gauge .zone { position: absolute; inset: 0 auto 0 0; background: #9CCBB0; border-radius: 4px; }
-    .gauge .mark { position: absolute; top: -4px; width: 6px; height: 16px; margin-left: -3px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+    .metric { --hue: var(--accent); background: var(--surface); border: 3px solid transparent; border-radius: 24px; padding: 13px 11px 15px; display: flex; flex-direction: column; align-items: center; gap: 9px; min-width: 0; box-shadow: var(--shadow); text-align: center; transition: transform .2s; }
+    .metric:hover { transform: translateY(-4px); }
+    .metric[aria-pressed="true"] { border-color: var(--hue); }
+    #card-ph { --hue: #6A43DB; --hue-bg: #ECE6FF; }
+    #card-tds { --hue: #08806F; --hue-bg: #D5F4EC; }
+    #card-water { --hue: #1767DB; --hue-bg: #DEEBFF; }
+    #card-air { --hue: #C22F80; --hue-bg: #FFE2F0; }
+    .metric .name { align-self: stretch; display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 700; font-size: 15px; line-height: 1.2; }
+    .metric .name svg { width: 36px; height: 36px; padding: 7px; border-radius: 12px; background: var(--hue-bg); fill: none; stroke: var(--hue); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .dial { position: relative; width: 100%; max-width: 190px; }
+    .dial svg { display: block; width: 100%; overflow: visible; }
+    .dial path { fill: none; stroke-width: 10; }
+    .dial .track { stroke: var(--subtle); stroke-linecap: round; }
+    .dial .zone { stroke: #45C486; }
+    .dial .mark { transform-origin: 60px 60px; transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
+    .dial .halo { stroke: #fff; stroke-width: 11; }
+    .dial .needle { stroke: var(--ink); stroke-width: 5; }
+    .dial .value { position: absolute; inset: auto 0 -6px; font-size: clamp(27px, 7.6vw, 38px); line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+    .unit { font-size: 13px; font-weight: 600; color: var(--ink-2); min-height: 19px; line-height: 19px; }
+    .metric .foot { font-size: 13px; color: var(--ink-2); }
+    .badge { display: inline-block; font-size: 14px; font-weight: 700; line-height: 1.3; padding: 5px 13px; border-radius: 999px; background: var(--tone-bg); color: var(--tone); }
+    .is-stale { opacity: .4; }
 
-    .seg { display: inline-flex; background: var(--subtle); border-radius: 10px; padding: 4px; }
-    .seg button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 7px; background: none; font-size: 14px; font-weight: 600; color: var(--ink-2); }
-    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(24, 35, 28, .15); }
-    .chart-box { position: relative; height: 280px; }
+    .seg { display: inline-flex; background: var(--subtle); border-radius: 16px; padding: 5px; }
+    .seg button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: none; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+    .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .chart-box { position: relative; height: 290px; }
     .chart-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--ink-2); padding: 16px; }
     .key { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-    .key i { width: 18px; height: 12px; border-radius: 3px; background: #D5EADD; flex: none; }
+    .key i { width: 20px; height: 14px; border-radius: 5px; background: #C9F0DA; flex: none; }
 
+    /* Perjalanan data dari kebun ke layar */
+    .flow { display: flex; align-items: flex-start; margin: 16px 0 10px; }
+    .flow .node { width: 84px; flex: none; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.25; }
+    .flow .node svg { display: block; width: 56px; height: 56px; padding: 14px; margin: 0 auto 6px; border-radius: 20px; background: var(--tone-bg); fill: none; stroke: var(--tone); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .flow .node span { display: block; color: var(--tone); }
+    .flow .pipe { flex: 1; height: 4px; margin-top: 26px; border-radius: 2px; background: repeating-linear-gradient(90deg, var(--tone) 0 8px, transparent 8px 16px); opacity: .55; }
+    .flow .pipe.t-ok { animation: flow .8s linear infinite; }
     .devices { list-style: none; padding: 0; display: grid; }
-    .devices li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
-    .devices li:first-child { border-top: 0; }
-    .devices .badge { align-self: center; text-align: right; }
-    details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
-    details summary::after { content: "+"; margin-left: auto; font-size: 22px; font-weight: 400; }
+    .devices li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-weight: 600; }
+    .devices .badge { text-align: right; }
+    details summary { cursor: pointer; font-weight: 700; min-height: 48px; display: flex; align-items: center; }
+    details summary::after { content: "+"; margin-left: auto; font-size: 24px; font-weight: 600; color: var(--accent); }
     details[open] summary::after { content: "−"; }
-    dt { font-weight: 600; margin-top: 10px; }
+    dt { font-weight: 700; margin-top: 12px; }
     dd { color: var(--ink-2); }
-    code { font: 14px ui-monospace, Consolas, monospace; background: var(--subtle); padding: 1px 6px; border-radius: 5px; }
+    code { font: 14px ui-monospace, Consolas, monospace; background: var(--subtle); padding: 1px 6px; border-radius: 6px; }
 
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .stats .card { padding: 14px; }
-    .stats strong { display: block; font-size: 20px; margin-top: 2px; }
+    .stats .card { padding: 16px; }
+    .stats strong { display: block; font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; }
     .tools { display: flex; flex-wrap: wrap; gap: 10px; }
-    select, input { min-height: 46px; padding: 8px 12px; border: 1px solid #BDB8AB; border-radius: 10px; background: var(--surface); width: 100%; }
+    select, input { min-height: 48px; padding: 8px 14px; border: 2px solid #A9C2BD; border-radius: 14px; background: var(--surface); width: 100%; font-weight: 600; }
     .tools select { width: auto; }
-    input:disabled { background: var(--subtle); color: var(--ink-2); }
-    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
-    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+    input:disabled { background: var(--subtle); color: var(--ink-2); border-color: var(--line); }
+    label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
     .stack { display: grid; gap: 14px; }
-    .table-box { overflow: auto; max-height: 480px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+    .table-box { overflow: auto; max-height: 520px; background: var(--surface); border-radius: 24px; box-shadow: var(--shadow); }
     table { border-collapse: collapse; width: 100%; font-size: 14px; white-space: nowrap; }
-    th { position: sticky; top: 0; background: var(--subtle); text-align: right; padding: 10px 14px; }
-    td { text-align: right; padding: 9px 14px; border-top: 1px solid var(--line); }
+    th { position: sticky; top: 0; background: #04323F; color: #fff; text-align: right; padding: 13px 16px; }
+    td { text-align: right; padding: 11px 16px; }
+    tbody tr:nth-child(even) { background: #F3F9F7; }
     th:first-child, td:first-child { text-align: left; }
-    td.empty { text-align: center; padding: 36px 14px; color: var(--ink-2); }
-    .note { background: var(--tone-bg); color: var(--tone); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+    td.empty { text-align: center; padding: 40px 16px; color: var(--ink-2); }
+    .note { background: var(--tone-bg); color: var(--tone); border-radius: 16px; padding: 14px 16px; font-size: 15px; font-weight: 600; }
     .doses { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
-    dialog { border: 0; border-radius: 16px; padding: 22px; width: min(400px, calc(100vw - 32px)); color: var(--ink); }
-    dialog::backdrop { background: rgba(24, 35, 28, .5); }
-    dialog h2 { font-size: 19px; margin-bottom: 6px; }
+    dialog { border: 0; border-radius: 26px; padding: 24px; width: min(410px, calc(100vw - 32px)); color: var(--ink); }
+    dialog::backdrop { background: rgba(4, 40, 50, .65); }
+    dialog h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
     .actions { display: flex; gap: 10px; margin-top: 4px; }
     .actions .btn { flex: 1; }
-    #toastBox { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 30; width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 15px; }
+    #toastBox { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 30; width: max-content; max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; }
     #toastBox.error { background: var(--bad); }
 
     @media (min-width: 860px) {
-      body { padding-bottom: 40px; }
-      nav { position: static; max-width: 1080px; margin: 0 auto; padding: 0 8px; background: none; border: 0; gap: 8px; }
-      nav button { flex: none; flex-direction: row; min-height: 52px; padding: 0 16px; font-size: 15px; gap: 8px; }
-      nav button[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--accent); }
+      body { padding-bottom: 48px; }
+      .wrap { padding: 0 28px; }
+      .top { min-height: 92px; }
+      nav { position: static; padding: 5px; background: rgba(4, 30, 40, .35); box-shadow: none; border-radius: 18px; }
+      nav button { flex: none; flex-direction: row; min-height: 44px; padding: 0 18px; font-size: 15px; gap: 8px; border-radius: 13px; color: #fff; }
       nav svg { width: 20px; height: 20px; }
-      .wrap { padding: 0 24px; }
-      .metrics, .stats, .doses { grid-template-columns: repeat(4, 1fr); }
-      .metric { padding: 18px; }
-      .metric .value { font-size: 38px; }
-      .hero { padding: 24px; }
-      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+      .hero-body { padding-top: 22px; }
+      .hero-body p { font-size: 19px; }
+      .scene { height: 236px; margin-top: 0; }
+      .metrics, .stats, .doses { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+      .metric { padding: 17px 17px 19px; }
+      .metric .name { font-size: 16px; }
+      .issues { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+      .card { padding: 26px; }
+      .chart-box { height: 330px; }
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
       .fields { grid-template-columns: repeat(4, 1fr); }
-      #toastBox { bottom: 24px; }
+      #toastBox { bottom: 28px; }
     }
     @media (max-width: 859px) {
-      .cols { display: grid; gap: 16px; }
+      .cols { display: grid; gap: 18px; }
       .seg { display: flex; width: 100%; }
       .seg button { flex: 1; padding: 0 4px; }
+    }
+    @media (min-width: 2100px) { .scene { height: 11.2vw; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
 
-  <header class="top">
-    <div class="wrap">
-      <div class="logo" aria-hidden="true">LF</div>
+  <div id="hero" class="sky still t-none">
+    <header class="wrap top">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21V11M12 11C12 6 8 4 3 4c0 5 3 8 9 8M12 14c0-4 3-6 9-6 0 4-3 7-9 7" /></svg></div>
       <div class="grow">
-        <h1>LoRA Farm Pakcoy</h1>
+        <h1>LoRA Farm</h1>
         <div class="conn t-none" id="conn"><i></i><span id="connLabel">Menghubungkan...</span></div>
       </div>
-      <button id="authBtn" class="btn quiet" onclick="handleAuthButton()">Masuk</button>
-    </div>
-  </header>
+    <nav aria-label="Menu utama">
+        <button id="tab-dashboard" aria-current="page" onclick="switchTab('dashboard')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 11C12 6 8 4 3 4c0 5 3 8 9 8M12 14c0-4 3-6 9-6 0 4-3 7-9 7" /></svg>Kondisi
+        </button>
+        <button id="tab-records" onclick="switchTab('records')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>Riwayat
+        </button>
+        <button id="tab-settings" onclick="switchTab('settings')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>Pengaturan
+        </button>
+      </nav>
+      <button id="authBtn" class="btn glass" onclick="handleAuthButton()">Masuk</button>
+    </header>
 
-  <nav aria-label="Menu utama">
-    <button id="tab-dashboard" aria-current="page" onclick="switchTab('dashboard')">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 11C12 6 8 4 3 4c0 5 3 8 9 8M12 14c0-4 3-6 9-6 0 4-3 7-9 7" /></svg>Kondisi
-    </button>
-    <button id="tab-records" onclick="switchTab('records')">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>Riwayat
-    </button>
-    <button id="tab-settings" onclick="switchTab('settings')">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>Pengaturan
-    </button>
-  </nav>
+    <div id="heroScene">
+      <div class="wrap hero-body" aria-live="polite">
+        <h2 id="heroTitle">Memuat data kebun</h2>
+        <p id="heroText">Menunggu pembacaan sensor.</p>
+      </div>
+      <svg class="scene" viewBox="0 -8 2400 268" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <g id="plant">
+            <path fill="var(--leaf-2)" d="M0 0C-16-24-50-38-70-26-62-4-26 8 0 0ZM0 0C16-24 50-38 70-26 62-4 26 8 0 0Z" />
+            <path fill="var(--leaf)" d="M0 0C-30-24-52-58-42-82-14-76 2-38 0 0ZM0 0C30-24 52-58 42-82 14-76-2-38 0 0Z" />
+            <path fill="var(--leaf-2)" d="M0 0C-20-34-18-78 0-100 18-78 20-34 0 0Z" />
+            <path fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" stroke-linecap="round" d="M0-8V-78M-6-12Q-24-34-34-66M6-12Q24-34 34-66" />
+          </g>
+        </defs>
+        <circle cx="1360" cy="50" r="56" fill="var(--sun)" opacity=".2" /><circle cx="1360" cy="50" r="36" fill="var(--sun)" opacity=".95" />
+        <path class="wave b" fill="var(--w1)" d="M-300 160q75 -12 150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0V270H-300Z" />
+        <path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" d="M68 150q-10 22 -3 44M80 150q6 26 -1 52M92 150q10 20 5 42M228 150q-10 22 -3 44M240 150q6 26 -1 52M252 150q10 20 5 42M388 150q-10 22 -3 44M400 150q6 26 -1 52M412 150q10 20 5 42M548 150q-10 22 -3 44M560 150q6 26 -1 52M572 150q10 20 5 42M708 150q-10 22 -3 44M720 150q6 26 -1 52M732 150q10 20 5 42M868 150q-10 22 -3 44M880 150q6 26 -1 52M892 150q10 20 5 42M1028 150q-10 22 -3 44M1040 150q6 26 -1 52M1052 150q10 20 5 42M1188 150q-10 22 -3 44M1200 150q6 26 -1 52M1212 150q10 20 5 42M1348 150q-10 22 -3 44M1360 150q6 26 -1 52M1372 150q10 20 5 42M1508 150q-10 22 -3 44M1520 150q6 26 -1 52M1532 150q10 20 5 42M1668 150q-10 22 -3 44M1680 150q6 26 -1 52M1692 150q10 20 5 42M1828 150q-10 22 -3 44M1840 150q6 26 -1 52M1852 150q10 20 5 42M1988 150q-10 22 -3 44M2000 150q6 26 -1 52M2012 150q10 20 5 42M2148 150q-10 22 -3 44M2160 150q6 26 -1 52M2172 150q10 20 5 42M2308 150q-10 22 -3 44M2320 150q6 26 -1 52M2332 150q10 20 5 42" />
+        <circle class="bubble" cx="140" cy="226" r="3" style="animation-delay:-0.00s" /><circle class="bubble" cx="314" cy="226" r="4.5" style="animation-delay:-0.65s" /><circle class="bubble" cx="488" cy="226" r="6" style="animation-delay:-1.30s" /><circle class="bubble" cx="620" cy="226" r="3" style="animation-delay:-1.95s" /><circle class="bubble" cx="794" cy="226" r="4.5" style="animation-delay:-2.60s" /><circle class="bubble" cx="968" cy="226" r="6" style="animation-delay:-3.25s" /><circle class="bubble" cx="1100" cy="226" r="3" style="animation-delay:-3.90s" /><circle class="bubble" cx="1274" cy="226" r="4.5" style="animation-delay:-0.55s" /><circle class="bubble" cx="1448" cy="226" r="6" style="animation-delay:-1.20s" /><circle class="bubble" cx="1580" cy="226" r="3" style="animation-delay:-1.85s" /><circle class="bubble" cx="1754" cy="226" r="4.5" style="animation-delay:-2.50s" /><circle class="bubble" cx="1928" cy="226" r="6" style="animation-delay:-3.15s" /><circle class="bubble" cx="2060" cy="226" r="3" style="animation-delay:-3.80s" /><circle class="bubble" cx="2234" cy="226" r="4.5" style="animation-delay:-0.45s" /><circle class="bubble" cx="2408" cy="226" r="6" style="animation-delay:-1.10s" />
+        <g transform="translate(80 134) scale(0.95)"><use href="#plant" class="sway" style="animation-delay:-0.0s" /></g>
+        <g transform="translate(240 134) scale(1.15)"><use href="#plant" class="sway" style="animation-delay:-0.9s" /></g>
+        <g transform="translate(400 134) scale(1)"><use href="#plant" class="sway" style="animation-delay:-1.8s" /></g>
+        <g transform="translate(560 134) scale(1.22)"><use href="#plant" class="sway" style="animation-delay:-2.7s" /></g>
+        <g transform="translate(720 134) scale(1.05)"><use href="#plant" class="sway" style="animation-delay:-3.6s" /></g>
+        <g transform="translate(880 134) scale(0.95)"><use href="#plant" class="sway" style="animation-delay:-4.5s" /></g>
+        <g transform="translate(1040 134) scale(1.15)"><use href="#plant" class="sway" style="animation-delay:-0.4s" /></g>
+        <g transform="translate(1200 134) scale(1)"><use href="#plant" class="sway" style="animation-delay:-1.3s" /></g>
+        <g transform="translate(1360 134) scale(1.22)"><use href="#plant" class="sway" style="animation-delay:-2.2s" /></g>
+        <g transform="translate(1520 134) scale(1.05)"><use href="#plant" class="sway" style="animation-delay:-3.1s" /></g>
+        <g transform="translate(1680 134) scale(0.95)"><use href="#plant" class="sway" style="animation-delay:-4.0s" /></g>
+        <g transform="translate(1840 134) scale(1.15)"><use href="#plant" class="sway" style="animation-delay:-4.9s" /></g>
+        <g transform="translate(2000 134) scale(1)"><use href="#plant" class="sway" style="animation-delay:-0.8s" /></g>
+        <g transform="translate(2160 134) scale(1.22)"><use href="#plant" class="sway" style="animation-delay:-1.7s" /></g>
+        <g transform="translate(2320 134) scale(1.05)"><use href="#plant" class="sway" style="animation-delay:-2.6s" /></g>
+        <rect x="-400" y="132" width="3200" height="20" fill="#fff" /><rect x="-400" y="146" width="3200" height="6" fill="#04323F" opacity=".14" />
+        <path class="wave" fill="var(--w2)" opacity=".72" d="M-300 204q75 -16 150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0V270H-300Z" />
+        <path class="wave b" fill="var(--page)" d="M-300 240q75 -12 150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0V270H-300Z" />
+      </svg>
+    </div>
+    <h2 id="pageTitle" class="wrap page-title" hidden></h2>
+  </div>
 
   <main class="wrap">
 
     <!-- ==================== KONDISI ==================== -->
     <section id="view-dashboard" class="view">
 
-      <div id="hero" class="hero t-none" aria-live="polite">
-        <div class="hero-top">
-          <div class="hero-icon" id="heroIcon" aria-hidden="true">…</div>
-          <div>
-            <h2 id="heroTitle">Memuat data kebun</h2>
-            <p id="heroText">Menunggu pembacaan sensor.</p>
-          </div>
-        </div>
-        <div id="heroIssues" class="issues" hidden></div>
-      </div>
+      <div id="heroIssues" class="issues" hidden></div>
 
       <div class="metrics">
-        <button class="metric t-none" id="card-ph" onclick="selectMetric('ph', true)">
-          <span class="name">Keasaman (pH)</span>
-          <span class="value num"><span id="val-ph">--</span></span>
-          <span class="badge" id="badge-ph">Memuat</span>
-          <span class="gauge" id="gauge-ph" aria-hidden="true"><i class="zone"></i><i class="mark" hidden></i></span>
+        <button class="metric" id="card-ph" onclick="selectMetric('ph', true)">
+          <span class="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12Z" /><path d="M9 15a3 3 0 0 0 3 3" /></svg>Keasaman (pH)</span>
+          <span class="dial" id="gauge-ph">
+            <svg viewBox="0 0 120 64" aria-hidden="true">
+              <path class="track" d="M10 60A50 50 0 0 1 110 60" />
+              <path class="zone" d="M10 60A50 50 0 0 1 110 60" pathLength="100" />
+              <g class="mark" hidden><path class="halo" d="M1 60H19" /><path class="needle" d="M2 60H18" /></g>
+            </svg>
+            <span class="value num" id="val-ph">--</span>
+          </span>
+          <span class="unit"></span>
+          <span class="badge t-none" id="badge-ph">Memuat</span>
           <span class="foot num">Ideal <span id="target-ph-label">5.5–6.5</span></span>
         </button>
-        <button class="metric t-none" id="card-tds" onclick="selectMetric('tds', true)">
-          <span class="name">Nutrisi (TDS)</span>
-          <span class="value num"><span id="val-tds">--</span> <small>ppm</small></span>
-          <span class="badge" id="badge-tds">Memuat</span>
-          <span class="gauge" id="gauge-tds" aria-hidden="true"><i class="zone"></i><i class="mark" hidden></i></span>
-          <span class="foot num">Ideal <span id="target-tds-label">1050–1200</span> · <span style="white-space:nowrap">EC <span id="val-ec">--</span></span></span>
+        <button class="metric" id="card-tds" onclick="selectMetric('tds', true)">
+          <span class="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.500 15h9" /></svg>Nutrisi (TDS)</span>
+          <span class="dial" id="gauge-tds">
+            <svg viewBox="0 0 120 64" aria-hidden="true">
+              <path class="track" d="M10 60A50 50 0 0 1 110 60" />
+              <path class="zone" d="M10 60A50 50 0 0 1 110 60" pathLength="100" />
+              <g class="mark" hidden><path class="halo" d="M1 60H19" /><path class="needle" d="M2 60H18" /></g>
+            </svg>
+            <span class="value num" id="val-tds">--</span>
+          </span>
+          <span class="unit">ppm</span>
+          <span class="badge t-none" id="badge-tds">Memuat</span>
+          <span class="foot num">Ideal <span id="target-tds-label">1050–1200</span></span>
         </button>
-        <button class="metric t-none" id="card-water" onclick="selectMetric('water', true)">
-          <span class="name">Suhu air</span>
-          <span class="value num"><span id="val-water">--</span> <small>°C</small></span>
-          <span class="badge" id="badge-water">Memuat</span>
-          <span class="gauge" id="gauge-water" aria-hidden="true"><i class="zone"></i><i class="mark" hidden></i></span>
+        <button class="metric" id="card-water" onclick="selectMetric('water', true)">
+          <span class="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0ZM12 9v8" /></svg>Suhu air</span>
+          <span class="dial" id="gauge-water">
+            <svg viewBox="0 0 120 64" aria-hidden="true">
+              <path class="track" d="M10 60A50 50 0 0 1 110 60" />
+              <path class="zone" d="M10 60A50 50 0 0 1 110 60" pathLength="100" />
+              <g class="mark" hidden><path class="halo" d="M1 60H19" /><path class="needle" d="M2 60H18" /></g>
+            </svg>
+            <span class="value num" id="val-water">--</span>
+          </span>
+          <span class="unit">°C</span>
+          <span class="badge t-none" id="badge-water">Memuat</span>
           <span class="foot num">Ideal paling tinggi 28</span>
         </button>
-        <button class="metric t-none" id="card-air" onclick="selectMetric('air', true)">
-          <span class="name">Suhu udara</span>
-          <span class="value num"><span id="val-air">--</span> <small>°C</small></span>
-          <span class="badge" id="badge-air">Memuat</span>
+        <button class="metric" id="card-air" onclick="selectMetric('air', true)">
+          <span class="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h6" /></svg>Suhu udara</span>
+          <span class="dial" id="gauge-air">
+            <svg viewBox="0 0 120 64" aria-hidden="true">
+              <path class="track" d="M10 60A50 50 0 0 1 110 60" />
+              <path class="zone" d="M10 60A50 50 0 0 1 110 60" pathLength="100" />
+              <g class="mark" hidden><path class="halo" d="M1 60H19" /><path class="needle" d="M2 60H18" /></g>
+            </svg>
+            <span class="value num" id="val-air">--</span>
+          </span>
+          <span class="unit">°C</span>
+          <span class="badge t-none" id="badge-air">Memuat</span>
           <span class="foot num">Kelembapan <span id="val-humidity">--</span>%</span>
         </button>
       </div>
@@ -277,10 +392,17 @@
 
       <div class="cols">
         <div class="card">
-          <h2>Kondisi alat</h2>
-          <ul class="devices" style="margin-top:8px">
+          <h2>Perjalanan data</h2>
+          <div class="flow">
+            <div class="node t-none" id="flow-sensor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 11C12 6 8 4 3 4c0 5 3 8 9 8M12 14c0-4 3-6 9-6 0 4-3 7-9 7" /></svg>Alat kebun<span></span></div>
+            <div class="pipe t-none" id="pipe-1"></div>
+            <div class="node t-none" id="flow-gateway"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13v8M8 21h8M8.500 9.500a5 5 0 0 1 7 0M5.500 6.500a9 9 0 0 1 13 0" /><circle cx="12" cy="12" r="1" /></svg>Penerima<span></span></div>
+            <div class="pipe t-none" id="pipe-2"></div>
+            <div class="node t-none" id="flow-server"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.500 4.500 0 0 1-.5-9 6 6 0 0 1 11.500 1.500A3.800 3.800 0 0 1 17.500 18Z" /></svg>Internet<span></span></div>
+          </div>
+          <ul class="devices">
             <li><span>Sensor pH</span><span class="badge t-none" id="dev-ph">Memuat</span></li>
-            <li><span>Sensor nutrisi (TDS)</span><span class="badge t-none" id="dev-tds">Memuat</span></li>
+            <li><span>Sensor nutrisi <span class="muted num">EC <span id="val-ec">--</span></span></span><span class="badge t-none" id="dev-tds">Memuat</span></li>
             <li><span>Sensor suhu air</span><span class="badge t-none" id="dev-water">Memuat</span></li>
             <li><span>Sensor suhu udara</span><span class="badge t-none" id="dev-air">Memuat</span></li>
             <li><span>Sinyal radio <span class="muted num" id="rssiText"></span></span><span class="badge t-none" id="dev-lora">Memuat</span></li>
@@ -360,7 +482,7 @@
       <div class="note t-none" id="settingsLock">Pengaturan hanya dapat diubah oleh operator. Tekan <strong>Masuk</strong> di kanan atas.</div>
 
       <form class="card" onsubmit="saveTargetAttributes(event)">
-        <h2>Batas ideal pakcoy</h2>
+        <h2>Batas ideal tanaman</h2>
         <p class="muted">Dipakai untuk menilai kondisi kebun di halaman ini. Layar pada alat memakai batasnya sendiri, jadi perubahan di sini tidak mengubah status di alat.</p>
         <div class="fields">
           <div><label for="inputTargetPhMin">pH terendah</label><input id="inputTargetPhMin" class="admin-only" type="number" step="0.1" min="0" max="14" value="5.5" required disabled /></div>
@@ -439,8 +561,10 @@
     let lastTelemetry = {};
     let newestTs = null;
     let connError = '';
+    let connOffline = false;
     let loaded = false;
     let lastHeroKey = '';
+    const doneSteps = new Set();
     let currentRecords = [];
     let recordInterval = 0;
     let telemetryChart = null;
@@ -454,10 +578,10 @@
 
     // zone: [batas bawah, batas atas] ideal (null = tidak ada batas); scale: ujung batang pada kartu
     const METRICS = {
-      ph: { title: 'Perubahan keasaman (pH)', field: 'ph', unit: '', digits: 2, pad: 0.5, scale: () => [4, 9], zone: () => [activeTargets.target_ph_min, activeTargets.target_ph_max] },
-      tds: { title: 'Perubahan nutrisi (TDS)', field: 'tds', unit: ' ppm', digits: 0, pad: 100, scale: () => [0, activeTargets.target_tds_max * 1.6], zone: () => [activeTargets.target_tds_min, activeTargets.target_tds_max] },
-      water: { title: 'Perubahan suhu air', field: 'water_temp', unit: ' °C', digits: 1, pad: 2, scale: () => [15, 35], zone: () => [null, WATER_TEMP_MAX] },
-      air: { title: 'Perubahan suhu udara', field: 'air_temp', unit: ' °C', digits: 1, pad: 2, scale: null, zone: () => null },
+      ph: { title: 'Perubahan keasaman (pH)', field: 'ph', color: '#6A43DB', unit: '', digits: 2, pad: 0.5, scale: () => [4, 9], zone: () => [activeTargets.target_ph_min, activeTargets.target_ph_max] },
+      tds: { title: 'Perubahan nutrisi (TDS)', field: 'tds', color: '#08806F', unit: ' ppm', digits: 0, pad: 100, scale: () => [activeTargets.target_tds_min * 0.4, activeTargets.target_tds_max * 1.4], zone: () => [activeTargets.target_tds_min, activeTargets.target_tds_max] },
+      water: { title: 'Perubahan suhu air', field: 'water_temp', color: '#1767DB', unit: ' °C', digits: 1, pad: 2, scale: () => [15, 35], zone: () => [null, WATER_TEMP_MAX] },
+      air: { title: 'Perubahan suhu udara', field: 'air_temp', color: '#C22F80', unit: ' °C', digits: 1, pad: 2, scale: () => [10, 45], zone: () => null },
     };
 
     const WIB = { timeZone: 'Asia/Jakarta' };
@@ -501,6 +625,9 @@
         if (name === tabName) $(`tab-${name}`).setAttribute('aria-current', 'page');
         else $(`tab-${name}`).removeAttribute('aria-current');
       });
+      $('heroScene').hidden = tabName !== 'dashboard';
+      $('pageTitle').hidden = tabName === 'dashboard';
+      $('pageTitle').textContent = tabName === 'records' ? 'Riwayat kebun' : 'Pengaturan';
       window.scrollTo(0, 0);
       if (tabName === 'records') fetchSensorRecords();
     }
@@ -601,15 +728,41 @@
 
     function drawGauge(name, reading, usable) {
       const [min, max] = METRICS[name].scale();
-      const [zoneMin, zoneMax] = METRICS[name].zone();
+      const zone = METRICS[name].zone();
       const pct = (v) => Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100));
-      const zone = $(`gauge-${name}`).querySelector('.zone');
+      const zoneEl = $(`gauge-${name}`).querySelector('.zone');
       const mark = $(`gauge-${name}`).querySelector('.mark');
-      const left = zoneMin === null ? 0 : pct(zoneMin);
-      zone.style.left = `${left}%`;
-      zone.style.width = `${pct(zoneMax) - left}%`;
-      mark.hidden = !usable;
-      if (usable) mark.style.left = `${pct(reading.value)}%`;
+      // Elemen SVG tidak punya properti .hidden, jadi atributnya diatur langsung
+      zoneEl.toggleAttribute('hidden', !zone);
+      if (zone) {
+        const left = zone[0] === null ? 0 : pct(zone[0]);
+        zoneEl.style.strokeDasharray = `${pct(zone[1]) - left} 200`;
+        zoneEl.style.strokeDashoffset = -left;
+      }
+      mark.toggleAttribute('hidden', !usable);
+      if (usable) mark.style.transform = `rotate(${pct(reading.value) * 1.8}deg)`;
+    }
+
+    // Penerima dianggap hidup jika masih ada kiriman ke server, termasuk salinan nilai lama
+    function isGatewayAlive() {
+      return Object.values(lastTelemetry).some((entries) =>
+        entries && entries[0] && entries[0].value !== null && Date.now() - entries[0].ts <= STALE_AFTER_MS);
+    }
+
+    function renderFlow() {
+      const gateway = isGatewayAlive();
+      const sensor = newestTs !== null && Date.now() - newestTs <= STALE_AFTER_MS;
+      const server = !connError;
+      const set = (id, tone, text) => {
+        setTone($(id), tone);
+        $(id).querySelector('span').textContent = text;
+      };
+      // Tanpa server, keadaan alat tidak dapat diketahui
+      set('flow-server', server ? 'ok' : 'bad', server ? 'Lancar' : 'Putus');
+      set('flow-gateway', !server ? 'none' : gateway ? 'ok' : 'bad', !server ? 'Belum tahu' : gateway ? 'Lancar' : 'Berhenti');
+      set('flow-sensor', !server || !gateway ? 'none' : sensor ? 'ok' : 'bad', !server || !gateway ? 'Belum tahu' : sensor ? 'Lancar' : 'Berhenti');
+      setTone($('pipe-2'), server && gateway ? 'ok' : 'none');
+      setTone($('pipe-1'), server && gateway && sensor ? 'ok' : 'none');
     }
 
     // ---------- Penilaian kondisi ----------
@@ -624,14 +777,16 @@
 
       const anyFresh = ['ph', 'tds', 'water', 'air', 'rssi'].some((k) => r[k] && !r[k].stale);
       if (!anyFresh) {
-        const checks = ['Pastikan alat di kebun dan gateway menyala.', 'Pastikan Wi-Fi gateway tersambung.', 'Periksa antena dan kabel kedua alat.'];
+        const checks = isGatewayAlive()
+          ? ['Periksa listrik atau baterai alat di kebun.', 'Periksa antena dan kabel alat di kebun.']
+          : ['Pastikan penerima menyala.', 'Pastikan Wi-Fi untuk penerima aktif.', 'Pastikan alat di kebun menyala.'];
         if (connError && newestTs === null) {
-          return { tone: 'bad', title: 'Tidak dapat mengambil data', text: 'Server tidak dapat dihubungi. Periksa internet Anda. Halaman ini mencoba lagi secara otomatis.', issues: [] };
+          return { tone: 'bad', title: 'Tidak dapat mengambil data', text: connOffline ? 'Periksa internet di HP atau komputer Anda. Halaman ini mencoba lagi secara otomatis.' : 'Internet Anda baik, tetapi server data menolak sambungan. Hubungi teknisi untuk memeriksa akun ThingsBoard.', issues: [] };
         }
         const text = newestTs === null
           ? 'Belum ada pembacaan sensor yang masuk.'
           : `Pembacaan terakhir ${fmtDateTime(newestTs)} WIB. Jangan memakai angka lama untuk menentukan tindakan.`;
-        return { tone: 'bad', title: newestTs === null ? 'Belum ada data' : 'Data terhenti', text, issues: [{ title: 'Yang perlu diperiksa', text: '', steps: checks }] };
+        return { tone: 'bad', title: newestTs === null ? 'Belum ada data' : 'Data terhenti', text, noData: true, issues: [{ tone: 'bad', title: 'Yang perlu diperiksa', text: isGatewayAlive() ? 'Penerima masih menyala. Masalahnya ada di alat kebun.' : '', steps: checks }] };
       }
 
       if (r.problems.ph === 'fault') add('bad', 'Kabel sensor pH bermasalah', 'Alat melaporkan sensor pH terlepas atau bacaannya tidak stabil.', ['Periksa konektor probe pH.', 'Periksa kabel ke pin GPIO34, VCC, dan GND.']);
@@ -644,10 +799,10 @@
       if (tds !== null && tds > t.target_tds_max) {
         const cause = air !== null && air >= 30
           ? `Udara panas (${air.toFixed(1)} °C) membuat air cepat menguap sehingga larutan memekat.`
-          : 'Larutan lebih pekat dari kebutuhan pakcoy.';
+          : 'Larutan lebih pekat dari kebutuhan tanaman.';
         add('warn', `Nutrisi terlalu pekat: ${Math.round(tds)} ppm`, cause, ['Tambahkan air baku sedikit demi sedikit, jangan menambah AB Mix.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`]);
       } else if (tds !== null && tds < t.target_tds_min) {
-        add('warn', `Nutrisi kurang: ${Math.round(tds)} ppm`, 'Larutan terlalu encer untuk pakcoy.', ['Tambahkan larutan A dan B dalam jumlah sama. Jangan mencampur keduanya langsung saat masih pekat.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`]);
+        add('warn', `Nutrisi kurang: ${Math.round(tds)} ppm`, 'Larutan terlalu encer untuk tanaman.', ['Tambahkan larutan A dan B dalam jumlah sama. Jangan mencampur keduanya langsung saat masih pekat.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`]);
       }
       if (ph !== null && ph < t.target_ph_min) {
         add('warn', `Larutan terlalu asam: pH ${ph.toFixed(2)}`, 'Kalsium dan magnesium lebih sulit diserap akar.', ['Tambahkan pH Up sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`]);
@@ -684,22 +839,34 @@
       if (key === lastHeroKey) return;
       lastHeroKey = key;
 
-      setTone($('hero'), result.tone);
-      $('heroIcon').textContent = { ok: '✓', warn: '!', bad: '!', none: '?' }[result.tone];
+      // Tanpa data, pemandangan menjadi abu-abu dan diam: kondisi kebun memang tidak diketahui
+      const unknown = Boolean(result.noData) || (result.tone === 'bad' && !result.issues.length);
+      setTone($('hero'), unknown ? 'none' : result.tone);
+      $('hero').classList.toggle('still', unknown);
+      const steps = new Set(result.issues.flatMap((issue) => issue.steps));
+      doneSteps.forEach((step) => { if (!steps.has(step)) doneSteps.delete(step); });
       $('heroTitle').textContent = result.title;
       $('heroText').textContent = result.text;
       $('heroIssues').hidden = result.issues.length === 0;
       $('heroIssues').replaceChildren(...result.issues.map((issue) => {
         const box = document.createElement('div');
-        box.className = 'issue';
+        box.className = `issue t-${issue.tone}`;
         const title = document.createElement('h3');
         title.textContent = issue.title;
         const text = document.createElement('p');
         text.textContent = issue.text;
-        const list = document.createElement('ol');
+        const list = document.createElement('ul');
         list.append(...issue.steps.map((step) => {
           const li = document.createElement('li');
-          li.textContent = step;
+          const label = document.createElement('label');
+          const box = document.createElement('input');
+          const caption = document.createElement('span');
+          box.type = 'checkbox';
+          box.checked = doneSteps.has(step);
+          box.onchange = () => (box.checked ? doneSteps.add(step) : doneSteps.delete(step));
+          caption.textContent = step;
+          label.append(box, caption);
+          li.append(label);
           return li;
         }));
         box.append(title, ...(issue.text ? [text] : []), list);
@@ -740,7 +907,7 @@
         air: describeSensor(r.air, '', () => ['Terpantau', 'none']),
       };
       Object.entries(states).forEach(([name, state]) => setBadge(`badge-${name}`, state));
-      ['ph', 'tds', 'water'].forEach((name) => drawGauge(name, r[name], Boolean(r[name] && !r[name].stale && !r.problems[name])));
+      Object.keys(METRICS).forEach((name) => drawGauge(name, r[name], Boolean(r[name] && !r[name].stale && !r.problems[name])));
 
       const working = () => ['Berfungsi', 'ok'];
       setBadge('dev-ph', describeSensor(r.ph, r.problems.ph, working));
@@ -752,6 +919,7 @@
 
       renderHero(evaluateGarden(r));
       renderConnection();
+      renderFlow();
       renderDosing();
     }
 
@@ -763,6 +931,8 @@
         applyTargets(data.targets);
       } catch (err) {
         connError = err.message || 'Gagal mengambil data';
+        // fetch melempar TypeError hanya jika jaringan putus, bukan saat server menjawab error
+        connOffline = err instanceof TypeError;
       }
       loaded = true;
       renderTelemetry();
@@ -805,13 +975,13 @@
           const top = clamp(scales.y.getPixelForValue(zone[1]));
           const bottom = zone[0] === null ? a.bottom : clamp(scales.y.getPixelForValue(zone[0]));
           ctx.save();
-          ctx.fillStyle = '#E3F1E8';
+          ctx.fillStyle = '#DDF6E7';
           ctx.fillRect(a.left, top, a.right - a.left, bottom - top);
           ctx.restore();
         }
         if (tooltip && tooltip.opacity) {
           ctx.save();
-          ctx.strokeStyle = '#849188';
+          ctx.strokeStyle = '#7C979B';
           ctx.beginPath();
           ctx.moveTo(tooltip.caretX, a.top);
           ctx.lineTo(tooltip.caretX, a.bottom);
@@ -867,11 +1037,19 @@
         data: {
           datasets: [{
             data: points,
-            borderColor: '#1E4D36',
-            backgroundColor: '#1E4D36',
-            borderWidth: 2,
+            borderColor: metric.color,
+            pointBackgroundColor: metric.color,
+            backgroundColor: ({ chart: c }) => {
+              if (!c.chartArea) return 'transparent';
+              const fade = c.ctx.createLinearGradient(0, c.chartArea.top, 0, c.chartArea.bottom);
+              fade.addColorStop(0, metric.color + '2E');
+              fade.addColorStop(1, metric.color + '00');
+              return fade;
+            },
+            fill: 'start',
+            borderWidth: 3,
             pointRadius: points.length === 1 ? 4 : 0,
-            pointHoverRadius: 5,
+            pointHoverRadius: 7,
             pointHoverBorderColor: '#FFFFFF',
             pointHoverBorderWidth: 2,
             // Putuskan garis saat alat tidak mengirim, jangan disambung seolah-olah ada data
@@ -888,9 +1066,11 @@
             legend: { display: false },
             tooltip: {
               displayColors: false,
+              backgroundColor: '#04323F',
+              cornerRadius: 12,
               padding: 12,
-              titleFont: { family: 'Inter, system-ui, sans-serif', size: 13 },
-              bodyFont: { family: 'Inter, system-ui, sans-serif', size: 16, weight: 600 },
+              titleFont: { family: 'Plus Jakarta Sans, system-ui, sans-serif', size: 13 },
+              bodyFont: { family: 'Plus Jakarta Sans, system-ui, sans-serif', size: 16, weight: 600 },
               callbacks: {
                 title: ([item]) => `${fmtDay(item.parsed.x)}, ${fmtTime(item.parsed.x)} WIB${chart.interval ? ' (rata-rata)' : ''}`,
                 label: (item) => fmt(item.parsed.y),
@@ -908,14 +1088,14 @@
                 for (let v = Math.ceil((axis.min + wibOffset) / info.tick) * info.tick - wibOffset; v <= axis.max; v += info.tick) ticks.push({ value: v });
                 axis.ticks = ticks;
               },
-              ticks: { color: '#4A574F', font: { family: 'Inter, system-ui, sans-serif', size: 12 }, maxRotation: 0, callback: (v) => (chart.range === '7d' ? fmtDay(v) : fmtTime(v)) },
+              ticks: { color: '#466068', font: { family: 'Plus Jakarta Sans, system-ui, sans-serif', size: 12 }, maxRotation: 0, callback: (v) => (chart.range === '7d' ? fmtDay(v) : fmtTime(v)) },
               grid: { display: false },
             },
             y: {
               suggestedMin: Math.min(...bounds) - metric.pad,
               suggestedMax: Math.max(...bounds) + metric.pad,
-              ticks: { color: '#4A574F', font: { family: 'Inter, system-ui, sans-serif', size: 12 }, maxTicksLimit: 6, callback: (v) => String(Math.round(v * 100) / 100) },
-              grid: { color: '#EFECE6' },
+              ticks: { color: '#466068', font: { family: 'Plus Jakarta Sans, system-ui, sans-serif', size: 12 }, maxTicksLimit: 6, callback: (v) => String(Math.round(v * 100) / 100) },
+              grid: { color: '#E3EFEC' },
               border: { display: false },
             },
           },
