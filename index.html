@@ -227,7 +227,29 @@
     .eco-btn img { display: block; width: 100%; height: 100%; border-radius: 50%; }
     .eco-dot { position: absolute; top: -3px; right: -3px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border: 2px solid #fff; border-radius: 12px; background: var(--tone); color: #fff; font-size: 12px; font-weight: 800; }
     .eco-dot:empty { min-width: 16px; height: 16px; padding: 0; }
-    @keyframes eco-float { 50% { transform: translateY(-5px); } }
+    /* Gerak ECO per suasana hati. translate, rotate, dan scale dianimasikan terpisah supaya bisa digabung. */
+    @keyframes eco-float { 50% { translate: 0 -5px; } }
+    .eco-btn { transition: scale .2s; }
+    .eco-btn:hover { scale: 1.08; }
+    .eco-btn::before { content: ""; position: absolute; inset: -3px; border: 3px solid var(--tone); border-radius: 50%; opacity: 0; pointer-events: none; }
+    .eco-btn[data-mood="ok"], .eco-btn[data-mood="happy"] { animation: eco-float 3s ease-in-out infinite, eco-wave 7s ease-in-out infinite; }
+    .eco-btn[data-mood="alert"] { animation: eco-float 3s ease-in-out infinite, eco-shake 2.6s ease-in-out infinite; }
+    .eco-btn[data-mood="alert"]::before { animation: eco-ring 1.8s ease-out infinite; }
+    .eco-btn[data-mood="think"] { animation: eco-float 3s ease-in-out infinite, eco-tilt 3.2s ease-in-out infinite; }
+    .eco-btn[data-mood="yay"] { animation: eco-hop .9s cubic-bezier(.3, 0, .4, 1) infinite; }
+    .eco-btn[data-mood="sleep"] { animation: eco-breathe 4s ease-in-out infinite; }
+    .eco-btn[data-mood="sleep"]::after { content: "z"; position: absolute; top: -8px; left: -2px; color: #067A78; font-size: 18px; font-weight: 800; pointer-events: none; animation: eco-z 3s ease-out infinite; }
+    .eco-btn img.eco-swap, .eco-head img.eco-swap { animation: eco-swap .4s cubic-bezier(.3, 1.5, .5, 1); }
+    .tour-card img { animation: eco-nod 2.6s ease-in-out infinite; }
+    @keyframes eco-wave { 0%, 78%, 100% { rotate: 0deg; } 83% { rotate: -11deg; } 88% { rotate: 9deg; } 93% { rotate: -6deg; } }
+    @keyframes eco-shake { 0%, 30%, 100% { rotate: 0deg; } 5% { rotate: -10deg; } 10% { rotate: 9deg; } 15% { rotate: -7deg; } 20% { rotate: 5deg; } 25% { rotate: -2deg; } }
+    @keyframes eco-ring { from { opacity: .7; scale: 1; } to { opacity: 0; scale: 1.45; } }
+    @keyframes eco-tilt { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+    @keyframes eco-hop { 0%, 100% { translate: 0 0; scale: 1 1; } 15% { scale: 1.08 .92; } 45% { translate: 0 -14px; scale: .96 1.05; } 75% { translate: 0 0; scale: 1.06 .94; } }
+    @keyframes eco-breathe { 0%, 100% { scale: 1; } 50% { scale: .94; } }
+    @keyframes eco-z { 0% { opacity: 0; translate: 0 0; scale: .7; } 25% { opacity: 1; } 100% { opacity: 0; translate: -10px -26px; scale: 1.2; } }
+    @keyframes eco-swap { from { scale: .6; opacity: .3; } }
+    @keyframes eco-nod { 0%, 60%, 100% { rotate: 0deg; } 70% { rotate: -8deg; } 80% { rotate: 6deg; } 90% { rotate: -3deg; } }
     .eco-bubble { position: relative; width: min(330px, calc(100vw - 28px)); padding: 16px 18px; border-left: 6px solid var(--tone); border-radius: 20px 20px 6px 20px; background: #fff; color: var(--ink); box-shadow: 0 14px 34px rgba(4, 50, 63, .24); animation: eco-pop .35s cubic-bezier(.3, 1.4, .5, 1); }
     .eco-bubble strong { display: block; margin-right: 30px; font-size: 16px; }
     .eco-bubble p { margin-top: 4px; font-size: 15px; }
@@ -274,7 +296,8 @@
       .eco-panel { right: 24px; bottom: 104px; max-height: calc(100vh - 140px); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .eco-btn, .eco-bubble, .eco-panel { animation: none; }
+      .eco-btn, .eco-btn[data-mood], .eco-btn::before, .eco-btn::after, .eco-btn img.eco-swap, .eco-head img.eco-swap, .tour-card img, .eco-bubble, .eco-panel { animation: none; }
+      .eco-btn[data-mood="sleep"]::after { opacity: .8; }
       .tour-shade { transition: none; }
     }
 
@@ -2047,7 +2070,15 @@
 
     function setEcoImage(img, name) {
       const src = `/eco/${name}.jpg`;
-      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      if (img.getAttribute('src') === src) return;
+      const first = !img.dataset.shown;
+      img.dataset.shown = '1';
+      img.setAttribute('src', src);
+      if (first) return;
+      // Ganti ekspresi dengan efek "muncul" kecil; reflow supaya animasi bisa diulang
+      img.classList.remove('eco-swap');
+      void img.offsetWidth;
+      img.classList.add('eco-swap');
     }
 
     function renderEcoButton() {
@@ -2055,6 +2086,7 @@
       const g = eco.garden;
       const count = g && !g.noData ? g.issues.length : 0;
       setEcoImage($('ecoFace'), face);
+      $('ecoBtn').dataset.mood = face;
       setEcoImage($('ecoPanelFace'), face === 'ok' ? 'hello' : face);
       $('ecoMood').textContent = ECO_MOOD[face];
       setTone($('ecoBtn'), g ? (g.noData ? 'none' : g.tone) : 'none');
