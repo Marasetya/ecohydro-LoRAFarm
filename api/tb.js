@@ -18,6 +18,22 @@ const RAW_LIMIT = 2000;
 const NUMERIC_KEYS = 'ph,tds,ec,water_temp,t,air_temp,temp,humidity,hum,rx_rssi,rx_age_s,rssi_lora';
 const LATEST_KEYS = `${NUMERIC_KEYS},status,phFault,tdsFault,node_mode`;
 
+// Catatan tindakan operator disimpan sebagai telemetri perangkat (satu kunci, isi JSON)
+// supaya ikut tersimpan bersama data sensor dan bisa dipakai untuk analisis.
+const ACTION_KEY = 'action_log';
+const ACTION_UNITS = { ab: 'ml', ph_up: 'ml', ph_down: 'ml', air: 'liter', ganti: 'liter', kalibrasi: '', lain: '' };
+const ACTION_MAX_AGE_MS = 30 * 24 * 60 * MINUTE;
+
+function parseAction(entry) {
+  try {
+    const v = typeof entry.value === 'string' ? JSON.parse(entry.value) : entry.value;
+    if (!v || !Object.hasOwn(ACTION_UNITS, v.kind)) return null;
+    return { ts: entry.ts, kind: v.kind, amount: Number.isFinite(v.amount) ? v.amount : null, unit: ACTION_UNITS[v.kind], note: String(v.note || '') };
+  } catch (_) {
+    return null;
+  }
+}
+
 // Durasi dosis ditentukan server, bukan oleh pemanggil
 const DOSE_MS = { dose_ab: 3000, dose_ph_down: 2000, dose_ph_up: 2000, dose_water: 5000 };
 
@@ -186,6 +202,18 @@ export default async function handler(req, res) {
         });
       }
 
+      if (mode === 'actions') {
+        const now = Date.now();
+        const url = `${tbHost}/api/plugins/telemetry/DEVICE/${deviceId}/values/timeseries?keys=${ACTION_KEY}&startTs=${now - ACTION_MAX_AGE_MS}&endTs=${now + 5 * MINUTE}&limit=1000&agg=NONE`;
+        const tbRes = await fetchWithRetry(url);
+        if (!tbRes.ok) {
+          throw new Error(`Gagal ambil catatan tindakan (${tbRes.status})`);
+        }
+        const data = await tbRes.json();
+        const actions = (data[ACTION_KEY] || []).map(parseAction).filter(Boolean).sort((a, b) => b.ts - a.ts);
+        return res.status(200).json({ ok: true, source: 'thingsboard', activeHost: tbHost, actions });
+      }
+
       return res.status(400).json({ error: 'Parameter mode tidak dikenali.' });
     }
 
@@ -237,6 +265,56 @@ export default async function handler(req, res) {
           throw new Error(`RPC gagal (${rpcRes.status}): ${errMsg}`);
         }
         return res.status(200).json({ ok: true, message: `Perintah ${method} dikirim via Gateway` });
+      }
+
+      if (action === 'log_action') {
+        const entry = req.body?.entry || {};
+        if (!Object.hasOwn(ACTION_UNITS, entry.kind || '')) {
+          return res.status(400).json({ ok: false, error: 'Jenis tindakan tidak dikenal.' });
+        }
+        const unit = ACTION_UNITS[entry.kind];
+        let amount = null;
+        if (unit) {
+          amount = Number(entry.amount);
+          if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) {
+            return res.status(400).json({ ok: false, error: 'Jumlah harus lebih dari 0.' });
+          }
+          amount = Math.round(amount * 100) / 100;
+        }
+        const note = String(entry.note || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
+        if (entry.kind === 'lain' && !note) {
+          return res.status(400).json({ ok: false, error: 'Tulis keterangan untuk tindakan lainnya.' });
+        }
+        const now = Date.now();
+        const ts = Math.round(Number(entry.ts));
+        if (!Number.isFinite(ts) || ts > now + 2 * MINUTE || ts < now - ACTION_MAX_AGE_MS) {
+          return res.status(400).json({ ok: false, error: 'Waktu harus dalam 30 hari terakhir dan tidak boleh di masa depan.' });
+        }
+        const saveRes = await fetchWithRetry(`${tbHost}/api/plugins/telemetry/DEVICE/${deviceId}/timeseries/ANY`, {
+          method: 'POST',
+          body: JSON.stringify({ ts, values: { [ACTION_KEY]: JSON.stringify({ kind: entry.kind, amount, note }) } }),
+        });
+        if (!saveRes.ok) {
+          const errMsg = await saveRes.text();
+          throw new Error(`Catatan gagal disimpan (${saveRes.status}): ${errMsg}`);
+        }
+        return res.status(200).json({ ok: true, entry: { ts, kind: entry.kind, amount, unit, note } });
+      }
+
+      if (action === 'delete_action') {
+        const ts = Number(req.body?.ts);
+        if (!Number.isSafeInteger(ts) || ts <= 0) {
+          return res.status(400).json({ ok: false, error: 'Catatan tidak dikenal.' });
+        }
+        const delRes = await fetchWithRetry(
+          `${tbHost}/api/plugins/telemetry/DEVICE/${deviceId}/timeseries/delete?keys=${ACTION_KEY}&deleteAllDataForKeys=false&startTs=${ts}&endTs=${ts + 1}&rewriteLatestIfDeleted=true`,
+          { method: 'DELETE' }
+        );
+        if (!delRes.ok) {
+          const errMsg = await delRes.text();
+          throw new Error(`Catatan gagal dihapus (${delRes.status}): ${errMsg}`);
+        }
+        return res.status(200).json({ ok: true });
       }
 
       if (action === 'attributes') {

@@ -212,6 +212,14 @@
     .sim-status p { flex: 1 1 220px; font-weight: 700; color: var(--tone); }
     .log { margin-top: 14px; padding-left: 22px; color: var(--ink-2); font-size: 14px; }
 
+    .log-list { list-style: none; display: grid; gap: 10px; margin-top: 14px; padding: 0; }
+    .log-list li { display: flex; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 16px; background: var(--subtle); }
+    .log-list li > div { flex: 1; min-width: 0; }
+    .log-list strong { display: block; }
+    .log-list span { color: var(--ink-2); font-size: 14px; overflow-wrap: anywhere; }
+    .log-list .btn { flex: none; }
+    .mix-step .btn { margin-top: 10px; }
+
     dialog { border: 0; border-radius: 26px; padding: 24px; width: min(410px, calc(100vw - 32px)); color: var(--ink); }
     dialog::backdrop { background: rgba(4, 40, 50, .65); }
     dialog h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
@@ -519,6 +527,37 @@
           <p class="muted" id="mixLearned"></p>
           <button class="btn quiet" style="margin-top:12px" onclick="resetMixLearning()">Hapus hasil percobaan</button>
         </details>
+
+        <form class="card" id="logCard" onsubmit="saveActionLog(event)">
+          <h2>Catat tindakan</h2>
+          <p class="muted" id="logHint"></p>
+          <div class="fields">
+            <div><label for="logKind">Tindakan</label><select id="logKind" class="admin-only" onchange="updateLogForm()" disabled>
+              <option value="ab">Tambah nutrisi A + B</option>
+              <option value="ph_up">Tambah pH Up</option>
+              <option value="ph_down">Tambah pH Down</option>
+              <option value="air">Tambah air baku</option>
+              <option value="ganti">Ganti larutan</option>
+              <option value="kalibrasi">Kalibrasi sensor</option>
+              <option value="lain">Lainnya</option>
+            </select></div>
+            <div id="logAmountBox"><label for="logAmount" id="logAmountLabel">Jumlah</label><input id="logAmount" class="admin-only" type="number" min="0" step="0.01" inputmode="decimal" disabled /></div>
+            <div><label for="logTime">Waktu</label><input id="logTime" class="admin-only" type="datetime-local" disabled /></div>
+            <div><label for="logNote">Keterangan (boleh kosong)</label><input id="logNote" class="admin-only" maxlength="200" placeholder="Contoh: TDS 417 jadi 820" disabled /></div>
+          </div>
+          <button class="btn admin-only" id="logSubmit" disabled>Simpan catatan</button>
+        </form>
+
+        <div class="card">
+          <div class="head" style="margin-bottom:0">
+            <div>
+              <h2>Catatan 30 hari terakhir</h2>
+              <p class="muted" id="logStatus">Memuat catatan...</p>
+            </div>
+            <button class="btn quiet" onclick="exportActionsCsv()">Unduh CSV</button>
+          </div>
+          <ul class="log-list" id="logList"></ul>
+        </div>
       </div>
 
       <div id="mixSim" class="card" hidden>
@@ -749,7 +788,11 @@
       $('pageTitle').textContent = { mix: 'Campur larutan', records: 'Riwayat kebun', settings: 'Pengaturan' }[tabName] || '';
       window.scrollTo(0, 0);
       if (tabName === 'records') fetchSensorRecords();
-      if (tabName === 'mix') fillMixFromSensors();
+      if (tabName === 'mix') {
+        fillMixFromSensors();
+        $('logTime').value = toLocalInput(Date.now());
+        fetchActionLog();
+      }
     }
 
     // ---------- Server ----------
@@ -1342,6 +1385,7 @@
       document.querySelectorAll('.admin-only').forEach((el) => (el.disabled = !isAdmin));
       $('inputCustomTbHost').value = customTbHost;
       $('inputCustomDeviceId').value = customDeviceId;
+      updateLogForm();
       renderDosing();
     }
 
@@ -1491,6 +1535,9 @@
       const value = parseFloat($(id).value);
       return Number.isFinite(value) && value >= 0 ? value : null;
     };
+    // Angka yang sama dengan yang tampil, untuk diisikan ke catatan
+    const shownMl = (v) => (v < 10 ? Math.max(0.1, +v.toFixed(1)) : Math.round(v));
+    const shownLiter = (v) => (v < 1 ? Math.max(0.01, Math.round(v * 100) / 100) : +v.toFixed(1));
     const fmtMl = (v) => `${v < 10 ? Math.max(0.1, v).toFixed(1) : Math.round(v)} ml`;
     const fmtLiter = (v) => (v < 1 ? `${Math.max(10, Math.round(v * 100) * 10)} ml` : `${v.toFixed(1)} liter`);
 
@@ -1520,7 +1567,7 @@
     function calculateMix({ volume, raw, tds, ph }) {
       const t = activeTargets;
       const steps = [];
-      const add = (tone, title, amount, text) => steps.push({ tone, title, amount, text });
+      const add = (tone, title, amount, text, log) => steps.push({ tone, title, amount, text, log });
       if (!volume) return [{ tone: 'none', title: 'Isi tandon belum diketik', amount: '', text: 'Tulis berapa liter larutan di tandon.' }];
 
       const tdsGoal = Math.round((t.target_tds_min + t.target_tds_max) / 2);
@@ -1530,7 +1577,7 @@
         const total = ((tdsGoal - tds) * volume) / mix.nutrient;
         const first = total / 2;
         add('warn', 'Nutrisi kurang', `${fmtMl(first)} A + ${fmtMl(first)} B`,
-          `Masukkan A, aduk, baru masukkan B. Aduk 5 menit, lalu ukur lagi. Ini setengah dari perkiraan ${fmtMl(total)} per botol untuk mencapai ${tdsGoal} ppm, supaya tidak kelebihan.${mix.nutrientLearned ? '' : ' Perkiraan memakai takaran umum, jadi ikuti label pupuk jika berbeda.'}`);
+          `Masukkan A, aduk, baru masukkan B. Aduk 5 menit, lalu ukur lagi. Ini setengah dari perkiraan ${fmtMl(total)} per botol untuk mencapai ${tdsGoal} ppm, supaya tidak kelebihan.${mix.nutrientLearned ? '' : ' Perkiraan memakai takaran umum, jadi ikuti label pupuk jika berbeda.'}`, { kind: 'ab', amount: shownMl(first) });
       } else if (tds > t.target_tds_max) {
         if (raw === null) add('none', 'Nutrisi terlalu pekat', '', 'Isi TDS air baku untuk menghitung jumlah air.');
         else if (raw >= tdsGoal) add('bad', 'Air baku tidak cocok', '', `TDS air baku (${Math.round(raw)} ppm) terlalu tinggi untuk mengencerkan larutan. Pakai air lain, misalnya air hujan bersih atau air RO.`);
@@ -1538,7 +1585,7 @@
           const water = (volume * (tds - tdsGoal)) / (tdsGoal - raw);
           const swap = (volume * (tds - tdsGoal)) / (tds - raw);
           add('warn', 'Nutrisi terlalu pekat', `Tambah ${fmtLiter(water)} air baku`,
-            `Jika tandon tidak muat, buang ${fmtLiter(swap)} larutan lalu ganti dengan air baku sebanyak itu. Aduk 5 menit, lalu ukur lagi. Sasarannya ${tdsGoal} ppm.`);
+            `Jika tandon tidak muat, buang ${fmtLiter(swap)} larutan lalu ganti dengan air baku sebanyak itu. Aduk 5 menit, lalu ukur lagi. Sasarannya ${tdsGoal} ppm.`, { kind: 'air', amount: shownLiter(water) });
         }
       } else {
         tdsOk = true;
@@ -1557,7 +1604,7 @@
         add('warn', acid ? 'Larutan terlalu asam' : 'Larutan terlalu basa', `${fmtMl(amount)} ${name}`,
           strength
             ? 'Ini setengah dari perkiraan, berdasarkan hasil percobaan Anda. Aduk 5 menit, lalu ukur lagi.'
-            : `Ini takaran percobaan yang kecil. Pakai yang lebih sedikit jika label botol menyebutkan begitu. Aduk 5 menit, ukur lagi, lalu catat hasilnya di "Buat hitungan lebih tepat".`);
+            : `Ini takaran percobaan yang kecil. Pakai yang lebih sedikit jika label botol menyebutkan begitu. Aduk 5 menit, ukur lagi, lalu catat hasilnya di "Buat hitungan lebih tepat".`, { kind: acid ? 'ph_up' : 'ph_down', amount: shownMl(amount) });
       }
       return steps;
     }
@@ -1577,6 +1624,13 @@
           el.textContent = text;
           box.append(el);
         });
+        if (step.log) {
+          const link = document.createElement('button');
+          link.className = 'btn quiet';
+          link.textContent = 'Sudah dituang? Catat';
+          link.onclick = () => prefillActionLog(step.log);
+          box.append(link);
+        }
         return box;
       }));
       const ph = (v, name) => (v ? `${name}: 1 ml mengubah pH sekitar ${(v / mix.volume).toFixed(2)}` : `${name}: belum dicoba`);
@@ -1696,6 +1750,146 @@
       current.log.unshift(`${button}: ${before} → TDS ${Math.round(current.tds)}, pH ${current.ph.toFixed(1)}`);
       Object.assign(current, { busy: '', mixing: false });
       renderSim();
+    }
+
+    // ---------- Catatan tindakan ----------
+    // Disimpan di ThingsBoard (kunci action_log) supaya terlihat dari perangkat mana pun dan
+    // dapat dipasangkan dengan data sensor saat dianalisis.
+    const ACTION_INFO = {
+      ab: { name: 'Tambah nutrisi A + B', unit: 'ml', label: 'A dan B, masing-masing (ml)' },
+      ph_up: { name: 'Tambah pH Up', unit: 'ml' },
+      ph_down: { name: 'Tambah pH Down', unit: 'ml' },
+      air: { name: 'Tambah air baku', unit: 'liter' },
+      ganti: { name: 'Ganti larutan', unit: 'liter' },
+      kalibrasi: { name: 'Kalibrasi sensor', unit: '' },
+      lain: { name: 'Lainnya', unit: '' },
+    };
+    let actionLog = [];
+    let actionRequest = 0;
+
+    const toLocalInput = (ts) => new Date(ts - new Date(ts).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const fmtAmount = (a) => (a.amount === null || !a.unit ? '' : a.kind === 'ab' ? `${a.amount} ml A + ${a.amount} ml B` : `${a.amount} ${a.unit}`);
+
+    function updateLogForm() {
+      const info = ACTION_INFO[$('logKind').value];
+      $('logAmountBox').hidden = !info.unit;
+      $('logAmountLabel').textContent = info.label || `Jumlah (${info.unit})`;
+      $('logHint').textContent = adminToken
+        ? 'Catat setiap kali menambah pupuk, pH, atau air. Catatan tersimpan di server bersama data sensor.'
+        : 'Masuk sebagai operator untuk menambah catatan. Semua orang tetap bisa melihat daftarnya.';
+      renderActionLog();
+    }
+
+    function prefillActionLog(log) {
+      $('logKind').value = log.kind;
+      $('logAmount').value = log.amount;
+      $('logTime').value = toLocalInput(Date.now());
+      updateLogForm();
+      $('logCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!adminToken) showToast('Masuk sebagai operator untuk menyimpan catatan.', true);
+    }
+
+    async function fetchActionLog() {
+      const request = ++actionRequest;
+      try {
+        const data = await callApi('/api/tb?mode=actions');
+        if (request !== actionRequest) return;
+        actionLog = data.actions || [];
+        $('logStatus').textContent = actionLog.length ? `${actionLog.length} catatan.` : 'Belum ada catatan.';
+      } catch (err) {
+        if (request !== actionRequest) return;
+        $('logStatus').textContent = `Catatan tidak dapat dimuat. ${err.message}`;
+      }
+      renderActionLog();
+    }
+
+    function renderActionLog() {
+      $('logList').replaceChildren(...actionLog.map((a) => {
+        const li = document.createElement('li');
+        const text = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = [ACTION_INFO[a.kind].name, fmtAmount(a)].filter(Boolean).join(': ');
+        const meta = document.createElement('span');
+        meta.textContent = [`${fmtDateTime(a.ts)} WIB`, a.note].filter(Boolean).join(' · ');
+        text.append(title, meta);
+        li.append(text);
+        if (adminToken) {
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn quiet';
+          del.textContent = 'Hapus';
+          del.onclick = () => deleteActionLog(a);
+          li.append(del);
+        }
+        return li;
+      }));
+    }
+
+    async function saveActionLog(e) {
+      e.preventDefault();
+      if (!adminToken) return;
+      const kind = $('logKind').value;
+      // Isian waktu hanya sampai menit; detik saat ini ditambahkan supaya dua catatan pada menit
+      // yang sama tidak saling menimpa (ThingsBoard menyimpan satu nilai per kunci per waktu)
+      const ts = new Date($('logTime').value).getTime() + (Date.now() % 60000);
+      const entry = { kind, ts, amount: ACTION_INFO[kind].unit ? parseFloat($('logAmount').value) : null, note: $('logNote').value.trim() };
+      if (ACTION_INFO[kind].unit && !(entry.amount > 0)) return showToast('Isi jumlahnya lebih dulu.', true);
+      if (!Number.isFinite(ts)) return showToast('Isi waktunya lebih dulu.', true);
+      if (kind === 'lain' && !entry.note) return showToast('Tulis keterangan untuk tindakan lainnya.', true);
+      $('logSubmit').disabled = true;
+      try {
+        await callApi('/api/tb', { action: 'log_action', entry });
+        $('logAmount').value = '';
+        $('logNote').value = '';
+        $('logTime').value = toLocalInput(Date.now());
+        showToast('Catatan tersimpan.');
+        await fetchActionLog();
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        $('logSubmit').disabled = !adminToken;
+      }
+    }
+
+    async function deleteActionLog(a) {
+      if (!confirm(`Hapus catatan "${ACTION_INFO[a.kind].name}" pada ${fmtDateTime(a.ts)}?`)) return;
+      try {
+        await callApi('/api/tb', { action: 'delete_action', ts: a.ts });
+        showToast('Catatan dihapus.');
+        await fetchActionLog();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // Tanda kutip digandakan; awalan rumus diberi ' supaya tidak dijalankan oleh Excel
+    const csvCell = (v) => {
+      const s = String(v ?? '');
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return /[",\n']/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    };
+
+    function buildActionsCsv() {
+      const header = ['No', 'Timestamp_ISO', 'Waktu_WIB', 'Tindakan', 'Kode', 'Jumlah', 'Satuan', 'Keterangan'];
+      const lines = [...actionLog].reverse().map((a, i) => [
+        i + 1, new Date(a.ts).toISOString(), fmtDateTime(a.ts).replace(/,/g, ''), ACTION_INFO[a.kind].name, a.kind,
+        a.amount ?? '', a.unit, a.note,
+      ].map(csvCell).join(','));
+      return [header.join(','), ...lines].join('\n');
+    }
+
+    function exportActionsCsv() {
+      if (!actionLog.length) {
+        showToast('Belum ada catatan untuk diunduh.', true);
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([buildActionsCsv()], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `LoRAFarm_catatan_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('File CSV diunduh.');
     }
 
     // ---------- Sambungan server ----------
