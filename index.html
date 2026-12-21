@@ -220,6 +220,64 @@
     .log-list .btn { flex: none; }
     .mix-step .btn { margin-top: 10px; }
 
+    /* ECO: asisten kebun */
+    .eco { position: fixed; right: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 25; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+    .eco > * { pointer-events: auto; }
+    .eco-btn { position: relative; width: 66px; height: 66px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: #fff; box-shadow: 0 8px 24px rgba(4, 50, 63, .3); cursor: pointer; animation: eco-float 3s ease-in-out infinite; }
+    .eco-btn img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+    .eco-dot { position: absolute; top: -3px; right: -3px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border: 2px solid #fff; border-radius: 12px; background: var(--tone); color: #fff; font-size: 12px; font-weight: 800; }
+    .eco-dot:empty { min-width: 16px; height: 16px; padding: 0; }
+    @keyframes eco-float { 50% { transform: translateY(-5px); } }
+    .eco-bubble { position: relative; width: min(330px, calc(100vw - 28px)); padding: 16px 18px; border-left: 6px solid var(--tone); border-radius: 20px 20px 6px 20px; background: #fff; color: var(--ink); box-shadow: 0 14px 34px rgba(4, 50, 63, .24); animation: eco-pop .35s cubic-bezier(.3, 1.4, .5, 1); }
+    .eco-bubble strong { display: block; margin-right: 30px; font-size: 16px; }
+    .eco-bubble p { margin-top: 4px; font-size: 15px; }
+    .eco-amount { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+    .eco-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .eco-acts .btn { min-height: 42px; padding: 0 14px; font-size: 14px; }
+    .eco-x { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--subtle); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+    @keyframes eco-pop { from { opacity: 0; transform: translateY(12px) scale(.92); } }
+    .eco-panel { position: fixed; right: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 40; display: flex; flex-direction: column; width: min(420px, calc(100vw - 28px)); max-height: calc(100vh - 130px); max-height: calc(100dvh - 130px); overflow: hidden; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 22px 54px rgba(4, 50, 63, .34); animation: eco-pop .3s ease-out; }
+    .eco-head { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 60px 14px 16px; background: linear-gradient(135deg, #04323F, #067A78); color: #fff; }
+    .eco-head img { width: 58px; height: 58px; border: 2px solid #C8F04E; border-radius: 50%; background: #fff; }
+    .eco-head strong { display: block; font-size: 21px; font-weight: 800; }
+    .eco-head span { font-size: 14px; color: #CDEBE6; }
+    .eco-head .eco-x { top: 50%; right: 14px; transform: translateY(-50%); background: rgba(255, 255, 255, .16); color: #fff; }
+    .eco-panel > .seg { display: flex; margin: 12px 16px 0; }
+    .eco-panel > .seg button { flex: 1; }
+    .eco-body { display: grid; align-content: start; gap: 12px; padding: 14px 16px 18px; overflow-y: auto; }
+    .eco-tip { padding: 14px 16px; border-radius: 18px; background: var(--tone-bg); }
+    .eco-tip h3 { font-size: 16px; font-weight: 800; color: var(--tone); }
+    .eco-tip p { margin-top: 4px; font-size: 15px; }
+    .eco-tip ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+    .eco-chat { display: grid; gap: 10px; }
+    .eco-msg { max-width: 90%; padding: 10px 14px; border-radius: 16px; font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+    .eco-msg.me { justify-self: end; border-bottom-right-radius: 4px; background: #04323F; color: #fff; }
+    .eco-msg.bot { justify-self: start; border-bottom-left-radius: 4px; background: var(--subtle); }
+    .eco-msg .btn { display: block; min-height: 40px; margin-top: 8px; font-size: 14px; }
+    .eco-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .eco-chips button { padding: 8px 12px; border: 1px solid #B9D3CE; border-radius: 999px; background: #fff; font-size: 14px; text-align: left; cursor: pointer; }
+    .eco-ask { position: sticky; bottom: -18px; display: flex; gap: 8px; padding: 8px 0 4px; background: #fff; }
+    .eco-ask input { flex: 1; min-width: 0; }
+    .eco-ask .btn { flex: none; }
+    .eco-intro { display: grid; justify-items: center; gap: 10px; text-align: center; }
+    .eco-intro img { width: 150px; height: auto; }
+    .tour-shade { position: fixed; z-index: 50; border-radius: 18px; box-shadow: 0 0 0 4px #C8F04E, 0 0 0 9999px rgba(4, 30, 40, .62); pointer-events: none; transition: left .3s, top .3s, width .3s, height .3s; }
+    .tour-card { position: fixed; left: 50%; z-index: 51; display: grid; grid-template-columns: 56px 1fr; gap: 4px 14px; width: min(480px, calc(100vw - 24px)); padding: 16px 18px; border-radius: 22px; background: #fff; color: var(--ink); box-shadow: 0 22px 54px rgba(0, 0, 0, .36); transform: translateX(-50%); }
+    .tour-card img { width: 56px; height: 56px; border: 2px solid #C8F04E; border-radius: 50%; }
+    .tour-card h3 { font-size: 18px; font-weight: 800; }
+    .tour-card p { font-size: 15px; }
+    .tour-card .actions { grid-column: 1 / -1; margin-top: 10px; }
+    .tour-card .actions .btn { min-height: 44px; padding: 0 12px; }
+    body.touring .eco { display: none; }
+    @media (min-width: 860px) {
+      .eco { right: 24px; bottom: 24px; }
+      .eco-panel { right: 24px; bottom: 104px; max-height: calc(100vh - 140px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .eco-btn, .eco-bubble, .eco-panel { animation: none; }
+      .tour-shade { transition: none; }
+    }
+
     dialog { border: 0; border-radius: 26px; padding: 24px; width: min(410px, calc(100vw - 32px)); color: var(--ink); }
     dialog::backdrop { background: rgba(4, 40, 50, .65); }
     dialog h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
@@ -452,6 +510,7 @@
 
         <div class="card">
           <h2>Bantuan</h2>
+          <button class="btn" style="margin-top:12px" onclick="startTour()">Mulai tur bersama ECO</button>
           <details style="margin-top:8px">
             <summary>Apa arti angka-angka ini?</summary>
             <dl>
@@ -701,6 +760,66 @@
     </form>
   </dialog>
 
+  <div class="eco" id="eco">
+    <div class="eco-bubble t-none" id="ecoBubble" role="status" hidden>
+      <button class="eco-x" aria-label="Tutup pesan ECO" onclick="closeEcoBubble()">×</button>
+      <strong id="ecoBubbleTitle"></strong>
+      <p id="ecoBubbleText"></p>
+      <p class="eco-amount num" id="ecoBubbleAmount" hidden></p>
+      <div class="eco-acts" id="ecoBubbleActs"></div>
+    </div>
+    <button class="eco-btn t-none" id="ecoBtn" onclick="toggleEcoPanel()" aria-expanded="false" aria-controls="ecoPanel" aria-label="Buka asisten ECO">
+      <img id="ecoFace" src="/eco/happy.jpg" width="66" height="66" alt="" />
+      <span class="eco-dot" id="ecoDot"></span>
+    </button>
+  </div>
+
+  <section class="eco-panel" id="ecoPanel" aria-label="Asisten ECO" hidden>
+    <header class="eco-head">
+      <img id="ecoPanelFace" src="/eco/hello.jpg" width="58" height="58" alt="" />
+      <div><strong>ECO</strong><span id="ecoMood">Asisten kebun</span></div>
+      <button class="eco-x" aria-label="Tutup ECO" onclick="toggleEcoPanel(false)">×</button>
+    </header>
+    <div class="seg" role="group" aria-label="Isi ECO">
+      <button id="ecoTab-saran" aria-pressed="true" onclick="setEcoTab('saran')">Saran</button>
+      <button id="ecoTab-tanya" aria-pressed="false" onclick="setEcoTab('tanya')">Tanya</button>
+      <button id="ecoTab-tur" aria-pressed="false" onclick="setEcoTab('tur')">Tur</button>
+    </div>
+    <div class="eco-body" id="ecoSaran" aria-live="polite"></div>
+    <div class="eco-body" id="ecoTanya" hidden>
+      <div class="eco-chat" id="ecoChat" aria-live="polite"></div>
+      <div class="eco-chips" id="ecoChips"></div>
+      <form class="eco-ask" onsubmit="askEco(event)">
+        <input id="ecoInput" maxlength="120" autocomplete="off" placeholder="Ketik pertanyaan..." aria-label="Pertanyaan untuk ECO" />
+        <button class="btn">Kirim</button>
+      </form>
+    </div>
+    <div class="eco-body" id="ecoTur" hidden>
+      <div class="eco-intro">
+        <img src="/eco/explain.jpg" width="150" height="150" alt="" />
+        <h3>Kenalan dengan web ini</h3>
+        <p>ECO akan menunjukkan arti setiap menu, tombol, dan angka satu per satu.</p>
+        <button class="btn" onclick="startTour()">Mulai tur</button>
+        <p class="muted">Sekitar 1 menit. Bisa berhenti kapan saja.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="tour-shade" id="tourShade" hidden></div>
+  <div class="tour-card" id="tourCard" role="dialog" aria-labelledby="tourTitle" hidden>
+    <img id="tourFace" src="/eco/explain.jpg" width="56" height="56" alt="" />
+    <div aria-live="polite">
+      <p class="muted" id="tourCount"></p>
+      <h3 id="tourTitle"></h3>
+      <p id="tourText"></p>
+    </div>
+    <div class="actions">
+      <button class="btn quiet" onclick="endTour(false)">Berhenti</button>
+      <button class="btn quiet" id="tourPrev" onclick="moveTour(-1)">Kembali</button>
+      <button class="btn" id="tourNext" onclick="moveTour(1)">Lanjut</button>
+    </div>
+  </div>
+
   <div id="toastBox" role="status" hidden></div>
 
   <script>
@@ -778,6 +897,7 @@
     }
 
     function switchTab(tabName) {
+      currentTab = tabName;
       ['dashboard', 'mix', 'records', 'settings'].forEach((name) => {
         $(`view-${name}`).hidden = name !== tabName;
         if (name === tabName) $(`tab-${name}`).setAttribute('aria-current', 'page');
@@ -936,7 +1056,8 @@
       const ph = usable('ph'), tds = usable('tds'), water = usable('water'), air = usable('air');
       const t = activeTargets;
       const issues = [];
-      const add = (tone, title, text, steps, calc = false) => issues.push({ tone, title, text, steps, calc });
+      // kind dipakai ECO untuk memilih tindakan; calc menampilkan tombol kalkulator di daftar masalah
+      const add = (tone, title, text, steps, kind = '') => issues.push({ tone, title, text, steps, kind, calc: ['tds_low', 'tds_high', 'ph_low', 'ph_high'].includes(kind) });
 
       const anyFresh = ['ph', 'tds', 'water', 'air', 'rssi'].some((k) => r[k] && !r[k].stale);
       if (!anyFresh) {
@@ -952,32 +1073,32 @@
         return { tone: 'bad', title: newestTs === null ? 'Belum ada data' : 'Data terhenti', text, noData: true, issues: [{ tone: 'bad', title: 'Yang perlu diperiksa', text: isGatewayAlive() ? 'Penerima masih menyala. Masalahnya ada di alat kebun.' : '', steps: checks }] };
       }
 
-      if (r.problems.ph === 'fault') add('bad', 'Kabel sensor pH bermasalah', 'Alat melaporkan sensor pH terlepas atau bacaannya tidak stabil.', ['Periksa konektor probe pH.', 'Periksa kabel ke pin GPIO34, VCC, dan GND.']);
-      if (r.problems.tds === 'fault') add('bad', 'Kabel sensor nutrisi bermasalah', 'Alat melaporkan sensor TDS terlepas atau bacaannya tidak stabil.', ['Pastikan probe TDS terendam larutan.', 'Periksa kabel ke pin GPIO35, VCC, dan GND.']);
+      if (r.problems.ph === 'fault') add('bad', 'Kabel sensor pH bermasalah', 'Alat melaporkan sensor pH terlepas atau bacaannya tidak stabil.', ['Periksa konektor probe pH.', 'Periksa kabel ke pin GPIO34, VCC, dan GND.'], 'ph_fault');
+      if (r.problems.tds === 'fault') add('bad', 'Kabel sensor nutrisi bermasalah', 'Alat melaporkan sensor TDS terlepas atau bacaannya tidak stabil.', ['Pastikan probe TDS terendam larutan.', 'Periksa kabel ke pin GPIO35, VCC, dan GND.'], 'tds_fault');
 
       if (water !== null && water > WATER_TEMP_MAX) {
-        add('bad', `Air terlalu panas: ${water.toFixed(1)} °C`, 'Oksigen dalam air berkurang dan akar lebih mudah busuk.', ['Teduhkan tandon dari sinar matahari.', 'Pastikan air tetap mengalir lancar.']);
+        add('bad', `Air terlalu panas: ${water.toFixed(1)} °C`, 'Oksigen dalam air berkurang dan akar lebih mudah busuk.', ['Teduhkan tandon dari sinar matahari.', 'Pastikan air tetap mengalir lancar.'], 'hot');
       }
       // Nutrisi ditangani sebelum pH karena menambah pupuk atau air ikut mengubah pH
       if (tds !== null && tds > t.target_tds_max) {
         const cause = air !== null && air >= 30
           ? `Udara panas (${air.toFixed(1)} °C) membuat air cepat menguap sehingga larutan memekat.`
           : 'Larutan lebih pekat dari kebutuhan tanaman.';
-        add('warn', `Nutrisi terlalu pekat: ${Math.round(tds)} ppm`, cause, ['Tambahkan air baku sedikit demi sedikit, jangan menambah AB Mix.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`], true);
+        add('warn', `Nutrisi terlalu pekat: ${Math.round(tds)} ppm`, cause, ['Tambahkan air baku sedikit demi sedikit, jangan menambah AB Mix.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`], 'tds_high');
       } else if (tds !== null && tds < t.target_tds_min) {
-        add('warn', `Nutrisi kurang: ${Math.round(tds)} ppm`, 'Larutan terlalu encer untuk tanaman.', ['Tambahkan larutan A dan B dalam jumlah sama. Jangan mencampur keduanya langsung saat masih pekat.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`], true);
+        add('warn', `Nutrisi kurang: ${Math.round(tds)} ppm`, 'Larutan terlalu encer untuk tanaman.', ['Tambahkan larutan A dan B dalam jumlah sama. Jangan mencampur keduanya langsung saat masih pekat.', `Tunggu larutan tercampur, lalu cek lagi sampai ${t.target_tds_min}–${t.target_tds_max} ppm.`], 'tds_low');
       }
       if (ph !== null && ph < t.target_ph_min) {
-        add('warn', `Larutan terlalu asam: pH ${ph.toFixed(2)}`, 'Kalsium dan magnesium lebih sulit diserap akar.', ['Tambahkan pH Up sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`], true);
+        add('warn', `Larutan terlalu asam: pH ${ph.toFixed(2)}`, 'Kalsium dan magnesium lebih sulit diserap akar.', ['Tambahkan pH Up sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`], 'ph_low');
       } else if (ph !== null && ph > t.target_ph_max) {
-        add('warn', `Larutan terlalu basa: pH ${ph.toFixed(2)}`, 'Besi dan fosfor lebih sulit diserap, sehingga daun bisa menguning.', ['Tambahkan pH Down sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`], true);
+        add('warn', `Larutan terlalu basa: pH ${ph.toFixed(2)}`, 'Besi dan fosfor lebih sulit diserap, sehingga daun bisa menguning.', ['Tambahkan pH Down sedikit demi sedikit.', `Tunggu larutan tercampur, lalu cek lagi sampai pH ${t.target_ph_min}–${t.target_ph_max}.`], 'ph_high');
       }
 
       if (r.problems.ph === 'uncal') {
-        add('warn', 'Sensor pH belum dikalibrasi', `Angka pH belum dapat dipercaya.${r.tdsCalUnknown ? ' Kalibrasi sensor nutrisi juga belum dapat dipastikan sampai pH selesai dikalibrasi.' : ''}`, ['Minta teknisi mengkalibrasi dengan buffer pH 7 dan pH 4.']);
+        add('warn', 'Sensor pH belum dikalibrasi', `Angka pH belum dapat dipercaya.${r.tdsCalUnknown ? ' Kalibrasi sensor nutrisi juga belum dapat dipastikan sampai pH selesai dikalibrasi.' : ''}`, ['Minta teknisi mengkalibrasi dengan buffer pH 7 dan pH 4.'], 'ph_uncal');
       }
       if (r.problems.tds === 'uncal') {
-        add('warn', 'Sensor nutrisi belum dikalibrasi', 'Angka TDS belum dapat dipercaya.', ['Minta teknisi mengkalibrasi dengan larutan standar.']);
+        add('warn', 'Sensor nutrisi belum dikalibrasi', 'Angka TDS belum dapat dipercaya.', ['Minta teknisi mengkalibrasi dengan larutan standar.'], 'tds_uncal');
       }
 
       const missing = [['pH', 'ph'], ['nutrisi', 'tds'], ['suhu air', 'water']]
@@ -1091,7 +1212,9 @@
       setBadge('dev-lora', describeSensor(r.rssi, '', (v) => (v >= -85 ? ['Kuat', 'ok'] : v >= -105 ? ['Sedang', 'warn'] : ['Lemah', 'bad'])));
       $('rssiText').textContent = r.rssi ? `${Math.round(r.rssi.value)} dBm` : '';
 
-      renderHero(evaluateGarden(r));
+      const garden = evaluateGarden(r);
+      renderHero(garden);
+      updateEco(garden, r);
       renderConnection();
       renderFlow();
       renderDosing();
@@ -1782,7 +1905,8 @@
 
     function prefillActionLog(log) {
       $('logKind').value = log.kind;
-      $('logAmount').value = log.amount;
+      $('logAmount').value = log.amount ?? '';
+      $('logNote').value = log.note || '';
       $('logTime').value = toLocalInput(Date.now());
       updateLogForm();
       $('logCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1891,6 +2015,542 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('File CSV diunduh.');
     }
+
+    // ---------- ECO: asisten kebun ----------
+    // Semua saran dibuat di browser dari penilaian kondisi (evaluateGarden) dan kalkulator
+    // campuran. ECO tidak pernah menjalankan pompa; ia hanya membuka halaman dan mengisi catatan.
+    let currentTab = 'dashboard';
+    const eco = { garden: null, r: null, lastKey: null, yayUntil: 0, panelOpen: false, thinking: false, bubble: '', saranKey: '' };
+    let tour = null;
+
+    const ECO_MOOD = {
+      happy: 'Asisten kebun', hello: 'Asisten kebun', ok: 'Kebun aman', alert: 'Ada yang perlu dicek',
+      sleep: 'Menunggu data dari alat', explain: 'Sedang menjelaskan', think: 'Sedang berpikir...', yay: 'Hore, kebun membaik!',
+    };
+
+    function ecoUsable(name) {
+      const r = eco.r;
+      return r && r[name] && !r[name].stale && !r.problems[name] ? r[name].value : null;
+    }
+
+    function ecoFaceName() {
+      if (tour) return 'explain';
+      if (eco.thinking) return 'think';
+      const g = eco.garden;
+      if (!g) return 'happy';
+      if (Date.now() < eco.yayUntil && g.tone === 'ok') return 'yay';
+      if (g.noData || (connError && newestTs === null)) return 'sleep';
+      if (g.tone === 'ok') return 'ok';
+      if (g.tone === 'warn' || g.tone === 'bad') return 'alert';
+      return 'happy';
+    }
+
+    function setEcoImage(img, name) {
+      const src = `/eco/${name}.jpg`;
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+    }
+
+    function renderEcoButton() {
+      const face = ecoFaceName();
+      const g = eco.garden;
+      const count = g && !g.noData ? g.issues.length : 0;
+      setEcoImage($('ecoFace'), face);
+      setEcoImage($('ecoPanelFace'), face === 'ok' ? 'hello' : face);
+      $('ecoMood').textContent = ECO_MOOD[face];
+      setTone($('ecoBtn'), g ? (g.noData ? 'none' : g.tone) : 'none');
+      $('ecoDot').textContent = count ? String(count) : '';
+      $('ecoBtn').setAttribute('aria-label', count ? `Buka asisten ECO, ${count} hal perlu ditangani` : 'Buka asisten ECO');
+    }
+
+    // ---------- Saran ----------
+    function openMix() {
+      setMixMode('calc');
+      switchTab('mix');
+      closeEcoForNavigation();
+    }
+
+    function openLog(log) {
+      setMixMode('calc');
+      switchTab('mix');
+      closeEcoForNavigation();
+      prefillActionLog(log);
+    }
+
+    function showFlowCard() {
+      switchTab('dashboard');
+      closeEcoForNavigation();
+      $('flow-sensor').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function closeEcoForNavigation() {
+      hideEcoBubble();
+      // Di HP panel menutupi halaman yang baru dibuka
+      if (innerWidth < 860) toggleEcoPanel(false);
+    }
+
+    function askFromAction(question) {
+      hideEcoBubble();
+      toggleEcoPanel(true);
+      setEcoTab('tanya');
+      askEcoText(question);
+    }
+
+    // Satu saran per masalah: judul, kalimat, takaran (jika ada), langkah, dan tombol tindakan
+    function ecoTips() {
+      const g = eco.garden;
+      if (!g) return [{ tone: 'none', title: 'Memuat data kebun...', say: 'Tunggu sebentar ya.', actions: [] }];
+      if (connError && newestTs === null) return [{ tone: 'bad', title: g.title, say: g.text, actions: [] }];
+      if (g.noData) {
+        return [{ tone: 'bad', title: g.title, say: g.text, steps: (g.issues[0] && g.issues[0].steps) || [], actions: [{ label: 'Lihat perjalanan data', fn: showFlowCard, primary: true }] }];
+      }
+      if (!g.issues.length) {
+        return [{
+          tone: g.tone, title: g.title, say: g.text,
+          actions: [{ label: 'Catat tindakan', fn: () => openLog({ kind: 'ab' }), primary: true }, { label: 'Mulai tur', fn: startTour }],
+        }];
+      }
+      const plan = calculateMix({ volume: mix.volume, raw: mix.raw, tds: ecoUsable('tds'), ph: ecoUsable('ph') });
+      return g.issues.map((issue) => {
+        const tip = { tone: issue.tone, title: issue.title, say: issue.text, steps: issue.steps, actions: [] };
+        const step = ['tds_low', 'tds_high'].includes(issue.kind) ? plan[0] : ['ph_low', 'ph_high'].includes(issue.kind) ? plan[1] : null;
+        if (step) {
+          if (step.log) {
+            tip.say = `Untuk ${mix.volume} liter larutan, ECO menyarankan:`;
+            tip.amount = step.amount;
+            tip.steps = [step.text];
+            tip.actions.push({ label: 'Sudah dituang, catat', fn: () => openLog(step.log), primary: true });
+            tip.actions.push({ label: 'Hitung ulang', fn: openMix });
+          } else {
+            tip.say = step.text;
+            tip.actions.push({ label: 'Buka kalkulator', fn: openMix, primary: true });
+          }
+        } else if (issue.kind === 'hot') {
+          tip.actions.push({ label: 'Sudah diteduhkan, catat', fn: () => openLog({ kind: 'lain', note: 'Tandon diteduhkan' }), primary: true });
+        } else if (issue.kind === 'ph_fault' || issue.kind === 'tds_fault') {
+          tip.actions.push({ label: 'Cara memeriksa', fn: () => askFromAction('Bagaimana kalau sensor lepas?'), primary: true });
+        } else if (issue.kind === 'ph_uncal' || issue.kind === 'tds_uncal') {
+          tip.actions.push({ label: 'Cara kalibrasi', fn: () => askFromAction('Bagaimana cara kalibrasi sensor?'), primary: true });
+        }
+        return tip;
+      });
+    }
+
+    function makeEcoActions(actions) {
+      return actions.map((a) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = a.primary ? 'btn' : 'btn quiet';
+        b.textContent = a.label;
+        b.onclick = a.fn;
+        return b;
+      });
+    }
+
+    function renderEcoSaran(force) {
+      const tips = ecoTips();
+      // Digambar ulang hanya jika isinya berubah supaya fokus dan posisi gulir tidak hilang
+      const key = JSON.stringify(tips.map(({ actions, ...rest }) => [rest, actions.map((a) => a.label)]));
+      if (!force && key === eco.saranKey) return;
+      eco.saranKey = key;
+      $('ecoSaran').replaceChildren(...tips.map((tip) => {
+        const box = document.createElement('div');
+        box.className = `eco-tip t-${tip.tone}`;
+        const h = document.createElement('h3');
+        h.textContent = tip.title;
+        box.append(h);
+        if (tip.say) {
+          const p = document.createElement('p');
+          p.textContent = tip.say;
+          box.append(p);
+        }
+        if (tip.amount) {
+          const a = document.createElement('p');
+          a.className = 'eco-amount num';
+          a.textContent = tip.amount;
+          box.append(a);
+        }
+        if (tip.steps && tip.steps.length) {
+          const ul = document.createElement('ul');
+          ul.append(...tip.steps.map((s) => {
+            const li = document.createElement('li');
+            li.textContent = s;
+            return li;
+          }));
+          box.append(ul);
+        }
+        if (tip.actions.length) {
+          const acts = document.createElement('div');
+          acts.className = 'eco-acts';
+          acts.append(...makeEcoActions(tip.actions));
+          box.append(acts);
+        }
+        return box;
+      }));
+    }
+
+    // ---------- Pesan pop-up ----------
+    function showEcoBubble(kind, tone, title, text, amount, actions) {
+      eco.bubble = kind;
+      setTone($('ecoBubble'), tone);
+      $('ecoBubbleTitle').textContent = title;
+      $('ecoBubbleText').textContent = text;
+      $('ecoBubbleAmount').hidden = !amount;
+      $('ecoBubbleAmount').textContent = amount || '';
+      $('ecoBubbleActs').replaceChildren(...makeEcoActions(actions));
+      $('ecoBubble').hidden = false;
+    }
+
+    function hideEcoBubble() {
+      eco.bubble = '';
+      $('ecoBubble').hidden = true;
+    }
+
+    function closeEcoBubble() {
+      if (eco.bubble === 'hello') localStorage.setItem('eco_seen', '1');
+      else if (eco.lastKey) {
+        // Masalah yang sama tidak dimunculkan lagi selama halaman ini terbuka
+        const dismissed = JSON.parse(sessionStorage.getItem('eco_dismissed') || '[]');
+        sessionStorage.setItem('eco_dismissed', JSON.stringify([...dismissed, eco.lastKey].slice(-20)));
+      }
+      hideEcoBubble();
+    }
+
+    const ecoKey = (g) => `${g.tone}|${g.noData ? 'nodata' : ''}|${g.issues.map((i) => i.kind || i.title).join(',')}`;
+
+    function maybeShowEcoBubble() {
+      const g = eco.garden;
+      if (!g || tour || eco.panelOpen) return;
+      if (!localStorage.getItem('eco_seen')) {
+        if (eco.bubble !== 'hello') {
+          showEcoBubble('hello', 'ok', 'Halo, saya ECO!', 'Saya membantu membaca kondisi kebun dan menyarankan tindakan. Mau tur singkat mengenal web ini?', '', [
+            { label: 'Mulai tur', fn: () => { localStorage.setItem('eco_seen', '1'); startTour(); }, primary: true },
+            { label: 'Nanti saja', fn: () => { localStorage.setItem('eco_seen', '1'); hideEcoBubble(); eco.lastKey = null; maybeShowEcoBubble(); } },
+          ]);
+        }
+        return;
+      }
+      const key = ecoKey(g);
+      if (key === eco.lastKey) return;
+      eco.lastKey = key;
+      const dismissed = JSON.parse(sessionStorage.getItem('eco_dismissed') || '[]');
+      if (dismissed.includes(key)) return;
+      if (g.tone === 'ok') {
+        if (Date.now() < eco.yayUntil) {
+          showEcoBubble('yay', 'ok', 'Hore, kondisi kebun kembali baik!', 'Jangan lupa catat apa yang tadi dikerjakan.', '', [{ label: 'Catat tindakan', fn: () => openLog({ kind: 'ab' }), primary: true }]);
+        } else if (eco.bubble && eco.bubble !== 'hello') hideEcoBubble();
+        return;
+      }
+      if (!g.noData && !g.issues.length) {
+        hideEcoBubble();
+        return;
+      }
+      const tip = ecoTips()[0];
+      const actions = tip.actions.slice(0, 2);
+      if (g.issues.length > 1 && !g.noData) actions.push({ label: `Lihat semua (${g.issues.length})`, fn: () => { hideEcoBubble(); toggleEcoPanel(true); setEcoTab('saran'); } });
+      showEcoBubble('issue', tip.tone, tip.title, tip.say, tip.amount, actions);
+    }
+
+    function updateEco(garden, r) {
+      const prev = eco.garden;
+      if (prev && prev.issues.length && !prev.noData && garden.tone === 'ok') eco.yayUntil = Date.now() + 3 * 60 * 1000;
+      eco.garden = garden;
+      eco.r = r;
+      renderEcoButton();
+      if (eco.panelOpen) renderEcoSaran();
+      maybeShowEcoBubble();
+    }
+
+    // ---------- Panel ----------
+    function toggleEcoPanel(open = !eco.panelOpen) {
+      eco.panelOpen = open;
+      $('ecoPanel').hidden = !open;
+      $('ecoBtn').setAttribute('aria-expanded', String(open));
+      if (open) {
+        hideEcoBubble();
+        renderEcoSaran(true);
+        if (!$('ecoChips').children.length) renderEcoChips();
+      }
+    }
+
+    function setEcoTab(name) {
+      ['saran', 'tanya', 'tur'].forEach((n) => {
+        $(`ecoTab-${n}`).setAttribute('aria-pressed', String(n === name));
+        $(`eco${n[0].toUpperCase()}${n.slice(1)}`).hidden = n !== name;
+      });
+      if (name === 'saran') renderEcoSaran(true);
+      if (name === 'tanya' && !$('ecoChat').children.length) {
+        addEcoMessage('bot', 'Halo! Pilih pertanyaan di bawah atau ketik sendiri. ECO menjawab dari panduan kebun dan data sensor terbaru.');
+      }
+    }
+
+    // ---------- Tanya jawab ----------
+    // Jawaban disiapkan lebih dulu; pertanyaan dicocokkan lewat kata kunci (kunci lebih panjang lebih kuat).
+    const fmtTargets = () => {
+      const t = activeTargets;
+      return `pH ${t.target_ph_min}–${t.target_ph_max} dan nutrisi (TDS) ${t.target_tds_min}–${t.target_tds_max} ppm`;
+    };
+
+    const ECO_FAQ = [
+      {
+        q: 'Bagaimana kondisi kebun sekarang?', keys: ['kondisi', 'keadaan', 'status', 'sekarang', 'gimana kebun', 'berapa ph', 'berapa tds', 'angka', 'aman'],
+        a: () => {
+          const g = eco.garden;
+          if (!g) return 'Data belum dimuat. Tunggu sebentar ya.';
+          const vals = [];
+          const ph = ecoUsable('ph'), tds = ecoUsable('tds'), water = ecoUsable('water');
+          if (ph !== null) vals.push(`pH ${ph.toFixed(2)}`);
+          if (tds !== null) vals.push(`TDS ${Math.round(tds)} ppm`);
+          if (water !== null) vals.push(`suhu air ${water.toFixed(1)} °C`);
+          const list = g.issues.length && !g.noData ? `\nYang perlu ditangani:\n${g.issues.map((i) => `• ${i.title}`).join('\n')}` : '';
+          return `${g.title}.${vals.length ? ` Sekarang: ${vals.join(', ')}.` : ''}${list}${!g.issues.length && g.tone === 'ok' ? '\nTidak ada yang perlu dilakukan.' : ''}`;
+        },
+        act: { label: 'Lihat saran', fn: () => setEcoTab('saran') },
+      },
+      {
+        q: 'Berapa batas ideal kangkung?', keys: ['batas', 'ideal', 'standar', 'target', 'kangkung', 'normal'],
+        a: () => `Untuk kangkung: ${fmtTargets()}, suhu air paling tinggi ${WATER_TEMP_MAX} °C.\nMinggu pertama setelah tanam cukup 600–700 ppm, lalu dinaikkan ke 1050–1400 ppm. Batas ini bisa diubah operator di Pengaturan.`,
+      },
+      {
+        q: 'Bagaimana cara menambah AB Mix?', keys: ['ab mix', 'abmix', 'pupuk', 'tuang', 'takaran', 'nutrisi kurang', 'tambah nutrisi', 'berapa ml', 'dosis'],
+        a: '1. Masukkan larutan A ke tandon, aduk.\n2. Masukkan larutan B dalam jumlah yang sama, aduk.\n3. Tunggu 5 menit, lalu lihat TDS di web.\n4. Ulangi sedikit demi sedikit sampai masuk batas ideal.\nTakaran tepatnya dihitung di halaman Campur.',
+        act: { label: 'Buka kalkulator', fn: openMix },
+      },
+      {
+        q: 'Kenapa A dan B tidak boleh dicampur langsung?', keys: ['dicampur langsung', 'campur langsung', 'kenapa a dan b', 'a dan b', 'endapan', 'mengendap', 'keruh'],
+        a: 'Larutan A berisi kalsium, larutan B berisi sulfat dan fosfat. Kalau bertemu dalam keadaan pekat, keduanya membentuk endapan seperti kapur, sehingga nutrisinya tidak bisa diserap akar. Karena itu masukkan ke air satu per satu dan aduk di antaranya.',
+      },
+      {
+        q: 'Apa itu TDS?', keys: ['tds', 'ppm', 'apa itu nutrisi', 'ec', 'pekat', 'kepekatan'],
+        a: () => `TDS (ppm) menunjukkan seberapa pekat pupuk di dalam air. Terlalu rendah berarti tanaman kurang makan, terlalu tinggi bisa merusak akar. Untuk kangkung idealnya ${activeTargets.target_tds_min}–${activeTargets.target_tds_max} ppm.\nEC adalah ukuran yang sama dalam satuan lain (mS/cm).`,
+      },
+      {
+        q: 'Apa itu pH?', keys: ['apa itu ph', 'ph', 'asam', 'basa', 'keasaman'],
+        a: () => `pH menunjukkan seberapa asam atau basa larutan. Di luar batas ideal, akar sulit menyerap nutrisi walaupun pupuknya cukup. Untuk kangkung idealnya pH ${activeTargets.target_ph_min}–${activeTargets.target_ph_max}.\nTerlalu asam: tambah pH Up. Terlalu basa: tambah pH Down. Sedikit demi sedikit saja.`,
+      },
+      {
+        q: 'Kenapa data terhenti?', keys: ['terhenti', 'berhenti', 'offline', 'tidak masuk', 'tidak ada data', 'putus', 'mati', 'tidur'],
+        a: 'Data mengalir: alat kebun → penerima (lewat radio LoRa) → internet → web. Kalau berhenti, lihat kartu "Perjalanan data": bagian yang merah adalah sumber masalahnya.\nPeriksa listrik alat, antena, dan Wi-Fi penerima.',
+        act: { label: 'Lihat perjalanan data', fn: showFlowCard },
+      },
+      {
+        q: 'Untuk apa catatan tindakan?', keys: ['catat', 'catatan', 'log', 'tindakan', 'machine learning', 'ml', 'prediksi', 'ai'],
+        a: 'Setiap kali menuang pupuk, pH, atau air, catat di halaman Campur. Catatan ini disimpan bersama data sensor, sehingga nanti bisa dipelajari: berapa cepat nutrisi turun dan berapa takaran yang pas. Itu bahan untuk machine learning.',
+        act: { label: 'Catat tindakan', fn: () => openLog({ kind: 'ab' }) },
+      },
+      {
+        q: 'Apa itu air baku?', keys: ['air baku', 'air biasa', 'air keran', 'sumur', 'pdam'],
+        a: 'Air baku adalah air biasa sebelum diberi pupuk, misalnya air keran atau sumur. Celupkan sensor TDS ke air itu untuk tahu angkanya. Air yang baik untuk hidroponik biasanya di bawah 200 ppm.',
+      },
+      {
+        q: 'Kenapa suhu air penting?', keys: ['suhu', 'panas', 'dingin', 'temperatur', 'teduh'],
+        a: () => `Air yang panas menyimpan lebih sedikit oksigen, sehingga akar mudah busuk. Batas aman ${WATER_TEMP_MAX} °C. Teduhkan tandon dan pastikan air tetap mengalir.`,
+      },
+      {
+        q: 'Bagaimana cara kalibrasi sensor?', keys: ['kalibrasi', 'buffer', 'cal7', 'akurat', 'tidak tepat'],
+        a: 'Kalibrasi dilakukan lewat Serial Monitor (115200 baud) di alat pengirim:\n• pH: celupkan ke buffer pH 7 lalu ketik cal7. Bilas, celupkan ke buffer pH 4 lalu ketik cal4.\n• TDS: celupkan ke larutan standar lalu ketik nilainya, misalnya caltds 1000.\n• Ketik show untuk melihat hasilnya.',
+      },
+      {
+        q: 'Bagaimana kalau sensor lepas?', keys: ['lepas', 'kabel', 'sensor rusak', 'fault', 'tidak stabil', 'error'],
+        a: 'Periksa berurutan:\n1. Konektor probe terpasang kencang.\n2. Probe terendam larutan.\n3. Kabel sensor pH ke pin 34, sensor TDS ke pin 35, daya TDS di pin 27, serta VCC dan GND.\nSelama sensor bermasalah, ECO tidak memakai angkanya untuk menyarankan takaran.',
+      },
+      {
+        q: 'Apa itu simulasi 5 pompa?', keys: ['simulasi', '5 pompa', 'lima pompa', 'pompa', 'otomatis'],
+        a: 'Simulasi menunjukkan rencana pompa otomatis: nutrisi A, nutrisi B, pH Up, pH Down, dan air. Tidak ada pompa asli yang menyala. Pilih keadaan kebun, lalu tekan tombol yang disarankan.',
+        act: { label: 'Buka simulasi', fn: () => { setMixMode('sim'); switchTab('mix'); closeEcoForNavigation(); } },
+      },
+      {
+        q: 'Apa itu LoRa?', keys: ['lora', 'radio', 'sinyal', 'rssi', 'gateway', 'penerima', 'dbm'],
+        a: 'LoRa adalah radio hemat daya yang bisa mengirim data jauh tanpa Wi-Fi. Alat kebun mengirim data tiap 30 detik ke penerima, lalu penerima meneruskannya ke internet. Sinyal di atas -85 dBm termasuk kuat.',
+      },
+      {
+        q: 'Siapa yang boleh mengubah pengaturan?', keys: ['login', 'masuk', 'operator', 'sandi', 'password', 'akun', 'ubah pengaturan'],
+        a: 'Semua orang bisa melihat kondisi kebun. Mengubah batas ideal dan menambah catatan hanya untuk operator: tekan Masuk di kanan atas. Sesi berlaku 8 jam.',
+      },
+      {
+        q: 'Seberapa sering harus dicek?', keys: ['sering', 'kapan', 'jadwal', 'berapa kali', 'cek'],
+        a: 'Alat mengirim data tiap 30 detik, jadi web selalu terbaru. Untuk menuang manual, cek dua kali sehari (pagi dan sore). Sesudah menuang, tunggu 5 menit sebelum menilai hasilnya.',
+      },
+      {
+        q: 'Cara unduh data?', keys: ['unduh', 'csv', 'excel', 'download', 'laporan'],
+        a: 'Buka Riwayat, pilih rentang waktu, lalu tekan Unduh CSV. Catatan tindakan juga bisa diunduh dari halaman Campur.',
+        act: { label: 'Buka Riwayat', fn: () => { switchTab('records'); closeEcoForNavigation(); } },
+      },
+      {
+        q: 'Siapa ECO?', keys: ['siapa', 'eco', 'kamu', 'halo', 'hai'],
+        a: 'Saya ECO, asisten kebun LoRA Farm. Saya membaca data sensor, menyarankan tindakan, menjawab pertanyaan, dan mengajak tur mengenal web ini.',
+        act: { label: 'Mulai tur', fn: () => startTour() },
+      },
+    ];
+    const ECO_CHIPS = [0, 1, 2, 3, 4, 5, 6, 7];
+
+    const normalizeText = (s) => ` ${s.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
+
+    function findEcoAnswer(text) {
+      const q = normalizeText(text);
+      let best = null, bestScore = 0;
+      ECO_FAQ.forEach((item) => {
+        // Kata kunci pendek harus utuh (mis. "ph" tidak boleh cocok dengan "phone")
+        const score = item.keys.reduce((sum, k) => (q.includes(` ${k} `) || (k.length > 4 && q.includes(k)) ? sum + k.length : sum), 0);
+        if (score > bestScore) [best, bestScore] = [item, score];
+      });
+      return best;
+    }
+
+    function addEcoMessage(who, text, act) {
+      const msg = document.createElement('div');
+      msg.className = `eco-msg ${who}`;
+      msg.textContent = text;
+      if (act) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn quiet';
+        b.textContent = act.label;
+        b.onclick = act.fn;
+        msg.append(b);
+      }
+      $('ecoChat').append(msg);
+      msg.scrollIntoView({ block: 'nearest' });
+    }
+
+    function renderEcoChips() {
+      $('ecoChips').replaceChildren(...ECO_CHIPS.map((i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = ECO_FAQ[i].q;
+        b.onclick = () => askEcoText(ECO_FAQ[i].q);
+        return b;
+      }));
+    }
+
+    function askEcoText(text) {
+      const question = text.trim().slice(0, 120);
+      if (!question) return;
+      if ($('ecoTanya').hidden) setEcoTab('tanya');
+      addEcoMessage('me', question);
+      eco.thinking = true;
+      renderEcoButton();
+      setTimeout(() => {
+        eco.thinking = false;
+        renderEcoButton();
+        const item = findEcoAnswer(question);
+        if (!item) {
+          addEcoMessage('bot', 'Maaf, ECO belum tahu jawabannya. Coba pilih salah satu pertanyaan di bawah, atau tanyakan ke teknisi.');
+          return;
+        }
+        addEcoMessage('bot', typeof item.a === 'function' ? item.a() : item.a, item.act);
+      }, 350);
+    }
+
+    function askEco(e) {
+      e.preventDefault();
+      askEcoText($('ecoInput').value);
+      $('ecoInput').value = '';
+    }
+
+    // ---------- Tur ----------
+    const TOUR = [
+      { tab: 'dashboard', el: () => $('conn'), title: 'Tanda data terbaru', text: '"Diukur … lalu" menunjukkan kapan alat terakhir mengirim data. Titik hijau berarti data baru, kuning atau merah berarti terlambat atau putus.' },
+      { tab: 'dashboard', el: () => document.querySelector('nav'), title: 'Menu utama', text: 'Kondisi: keadaan kebun sekarang. Campur: hitung takaran dan catat tindakan. Riwayat: data lama dan unduhan. Pengaturan: batas ideal tanaman.' },
+      { tab: 'dashboard', el: () => $('heroTitle').parentElement, title: 'Ringkasan kondisi', text: 'Kalimat besar ini menyimpulkan kondisi kebun. Warna langit ikut berubah: hijau baik, jingga perlu perhatian, merah bahaya, abu-abu tidak ada data.' },
+      { tab: 'dashboard', el: () => $('heroIssues'), title: 'Yang perlu ditangani', text: 'Setiap masalah punya langkah yang bisa dicentang. Kerjakan dari atas, karena nutrisi diurus sebelum pH.' },
+      { tab: 'dashboard', el: () => $('card-ph'), title: 'Kartu keasaman (pH)', text: () => `Angka besar adalah pH terbaru. Busur hijau adalah batas ideal (${activeTargets.target_ph_min}–${activeTargets.target_ph_max}), garis hitam posisi sekarang. Label di bawahnya adalah kesimpulannya. Tekan kartu untuk melihat grafiknya.` },
+      { tab: 'dashboard', el: () => $('card-tds'), title: 'Kartu nutrisi (TDS)', text: () => `Kepekatan pupuk dalam ppm. Idealnya ${activeTargets.target_tds_min}–${activeTargets.target_tds_max} ppm. Kurang berarti tambah AB Mix, lebih berarti tambah air.` },
+      { tab: 'dashboard', el: () => $('card-water'), title: 'Suhu air', text: () => `Batas aman ${WATER_TEMP_MAX} °C. Lebih panas dari itu, oksigen berkurang dan akar mudah busuk.` },
+      { tab: 'dashboard', el: () => $('card-air'), title: 'Suhu dan kelembapan udara', text: 'Hanya dipantau. Udara panas membuat air cepat menguap sehingga larutan cepat pekat.' },
+      { tab: 'dashboard', el: () => $('chartCard'), title: 'Grafik perubahan', text: 'Garis menunjukkan perubahan dari waktu ke waktu, area hijau adalah batas ideal. Pilih rentang 1 jam sampai 7 hari.' },
+      { tab: 'dashboard', el: () => $('flow-sensor').closest('.card'), title: 'Perjalanan data', text: 'Alat kebun → penerima (radio LoRa) → internet. Bagian yang merah adalah sumber masalahnya. Di bawahnya ada kesehatan tiap sensor dan kuat sinyal radio.' },
+      { tab: 'mix', el: () => $('mode-calc').parentElement, title: 'Halaman Campur', text: 'Ada dua alat: Hitung campuran untuk takaran sungguhan, dan Simulasi 5 pompa untuk peragaan pompa otomatis.', before: () => setMixMode('calc') },
+      { tab: 'mix', el: () => $('mixSteps').closest('.card'), title: 'Kalkulator campuran', text: 'Isi volume air, TDS, pH, dan TDS air baku. Hasilnya: berapa ml AB Mix, air, atau pH Up/Down. Takaran sengaja setengah dulu supaya tidak kelebihan.' },
+      { tab: 'mix', el: () => $('logCard'), title: 'Catat tindakan', text: 'Setiap kali menuang pupuk, pH, atau air, catat di sini. Catatan ini bahan belajar untuk machine learning nanti.' },
+      { tab: 'records', el: () => $('recordRangeSelect').closest('.card'), title: 'Riwayat', text: 'Lihat data lama per rentang waktu dan unduh sebagai CSV untuk laporan atau Excel.' },
+      { tab: 'settings', el: () => $('inputTargetPhMin').closest('form'), title: 'Batas ideal', text: 'Operator bisa mengubah batas pH dan TDS. Tombol kangkung mengisi angka standar secara otomatis.' },
+      { tab: 'settings', el: () => $('authBtn'), title: 'Masuk sebagai operator', text: 'Hanya operator yang bisa mengubah pengaturan dan menambah catatan. Sesi berlaku 8 jam.' },
+      { tab: 'dashboard', el: () => $('ecoBtn'), title: 'Saya, ECO', text: 'Tekan saya kapan saja untuk saran cepat, tanya jawab, atau mengulang tur ini.', showEco: true },
+    ];
+
+    function tourTarget(step) {
+      if (currentTab !== step.tab) switchTab(step.tab);
+      if (step.before) step.before();
+      document.body.classList.toggle('touring', !step.showEco);
+      const el = step.el();
+      return el && el.getClientRects().length && !el.closest('[hidden]') ? el : null;
+    }
+
+    function startTour() {
+      toggleEcoPanel(false);
+      hideEcoBubble();
+      tour = { i: -1, el: null };
+      $('tourShade').hidden = false;
+      $('tourCard').hidden = false;
+      renderEcoButton();
+      moveTour(1);
+      $('tourNext').focus();
+    }
+
+    function moveTour(dir) {
+      if (!tour) return;
+      let i = tour.i, el = null;
+      do {
+        i += dir;
+        if (i < 0 || i >= TOUR.length) break;
+        el = tourTarget(TOUR[i]);
+      } while (!el);
+      if (i >= TOUR.length) return endTour(true);
+      if (i < 0) {
+        tourTarget(TOUR[tour.i]);
+        return;
+      }
+      tour.i = i;
+      tour.el = el;
+      const step = TOUR[i];
+      el.scrollIntoView({ block: 'center' });
+      $('tourCount').textContent = `Langkah ${i + 1} dari ${TOUR.length}`;
+      $('tourTitle').textContent = step.title;
+      $('tourText').textContent = typeof step.text === 'function' ? step.text() : step.text;
+      $('tourPrev').disabled = i === 0;
+      $('tourNext').textContent = i === TOUR.length - 1 ? 'Selesai' : 'Lanjut';
+      placeTour();
+    }
+
+    function placeTour() {
+      if (!tour || !tour.el) return;
+      const rect = tour.el.getBoundingClientRect();
+      const pad = 6;
+      Object.assign($('tourShade').style, {
+        left: `${rect.left - pad}px`, top: `${rect.top - pad}px`, width: `${rect.width + pad * 2}px`, height: `${rect.height + pad * 2}px`,
+      });
+      // Kartu penjelasan di sisi yang tidak menutupi bagian yang disorot
+      const below = rect.top + rect.height / 2 < innerHeight / 2;
+      Object.assign($('tourCard').style, below ? { top: '', bottom: '12px' } : { top: '12px', bottom: '' });
+    }
+
+    function endTour(done) {
+      if (!tour) return;
+      tour = null;
+      document.body.classList.remove('touring');
+      $('tourShade').hidden = true;
+      $('tourCard').hidden = true;
+      switchTab('dashboard');
+      renderEcoButton();
+      if (done) {
+        eco.yayUntil = Math.max(eco.yayUntil, Date.now() + 8000);
+        showEcoBubble('tour', 'ok', 'Tur selesai!', 'Tekan saya kapan saja kalau butuh saran atau ingin bertanya.', '', [{ label: 'Tanya ECO', fn: () => { hideEcoBubble(); toggleEcoPanel(true); setEcoTab('tanya'); }, primary: true }]);
+        renderEcoButton();
+      }
+    }
+
+    addEventListener('resize', () => requestAnimationFrame(placeTour));
+    addEventListener('scroll', () => requestAnimationFrame(placeTour), { passive: true });
+    addEventListener('keydown', (e) => {
+      if (tour) {
+        if (e.key === 'Escape') endTour(false);
+        else if (e.key === 'ArrowRight') moveTour(1);
+        else if (e.key === 'ArrowLeft') moveTour(-1);
+      } else if (e.key === 'Escape' && eco.panelOpen && !document.querySelector('dialog[open]')) {
+        toggleEcoPanel(false);
+        $('ecoBtn').focus();
+      }
+    });
 
     // ---------- Sambungan server ----------
     function showServerResult(text, tone) {
