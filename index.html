@@ -670,7 +670,7 @@
         </div>
         <div class="sim-status t-none" id="simStatus" aria-live="polite">
           <p id="simText"></p>
-          <button class="btn" id="simAction" onclick="runSimDose()"></button>
+          <button class="btn" id="simAction" onclick="sim && sim.busy ? stopSimDose() : runSimDose()"></button>
         </div>
         <ol class="log" id="simLog" reversed></ol>
       </div>
@@ -936,6 +936,7 @@
         $('logTime').value = toLocalInput(Date.now());
         fetchActionLog();
       }
+      ecoSimUpdate();
     }
 
     // ---------- Server ----------
@@ -1692,6 +1693,7 @@
       $('mixSim').hidden = mode !== 'sim';
       $('mode-calc').setAttribute('aria-pressed', String(mode === 'calc'));
       $('mode-sim').setAttribute('aria-pressed', String(mode === 'sim'));
+      ecoSimUpdate();
     }
 
     // Hanya pembacaan baru dari sensor sehat yang diisikan; sisanya diketik sendiri
@@ -1848,13 +1850,16 @@
       document.querySelectorAll('.pump').forEach((el) => el.classList.toggle('on', el.id === `pump-${sim.pump}`));
       setTone($('simStatus'), sim.busy ? 'none' : decision.tone);
       $('simText').textContent = sim.busy || decision.text;
-      $('simAction').hidden = Boolean(sim.busy) || !decision.action;
-      if (decision.action) $('simAction').textContent = SIM_ACTIONS[decision.action].button;
+      // Saat pompa menyala, tombol yang sama menjadi tombol Stop
+      $('simAction').hidden = !sim.busy && !decision.action;
+      $('simAction').textContent = sim.busy ? 'Stop' : decision.action ? SIM_ACTIONS[decision.action].button : '';
+      $('simAction').classList.toggle('quiet', Boolean(sim.busy));
       $('simLog').replaceChildren(...sim.log.map((text) => {
         const li = document.createElement('li');
         li.textContent = text;
         return li;
       }));
+      ecoSimUpdate();
     }
 
     function startSim(scenario) {
@@ -1873,10 +1878,12 @@
       renderSim();
     }
 
-    async function runSimDose() {
+    // by: 'eco' bila dijalankan ECO setelah operator menjawab Ya, selain itu operator sendiri
+    async function runSimDose(by) {
       const current = sim;
+      if (!current || current.busy) return;
       const { action } = decideSim();
-      if (!action || current.busy) return;
+      if (!action) return;
       const { pumps, apply, button } = SIM_ACTIONS[action];
       const names = { a: 'nutrisi A', b: 'nutrisi B', up: 'pH Up', down: 'pH Down', water: 'air baku' };
       // false jika pengguna sudah memilih keadaan lain
@@ -1893,8 +1900,15 @@
       apply(current);
       if (!(await step({ busy: 'Menunggu larutan tercampur. Aslinya 5 menit, di sini dipercepat.', pump: '', mixing: true }, 2200))) return;
       current.doses += 1;
-      current.log.unshift(`${button}: ${before} → TDS ${Math.round(current.tds)}, pH ${current.ph.toFixed(1)}`);
-      Object.assign(current, { busy: '', mixing: false });
+      current.log.unshift(`${by === 'eco' ? 'ECO (disetujui operator)' : 'Operator'} · ${button}: ${before} → TDS ${Math.round(current.tds)}, pH ${current.ph.toFixed(1)}`);
+      Object.assign(current, { busy: '', mixing: false, declined: '' });
+      renderSim();
+    }
+
+    // Tombol Stop: salinan baru membuat dosis yang sedang berjalan berhenti di langkah berikutnya
+    function stopSimDose() {
+      if (!sim || !sim.busy) return;
+      sim = { ...sim, busy: '', pump: '', mixing: false, declined: '', log: ['Dihentikan operator. Pompa dimatikan.', ...sim.log] };
       renderSim();
     }
 
@@ -2059,6 +2073,13 @@
     function ecoFaceName() {
       if (tour) return 'explain';
       if (eco.thinking) return 'think';
+      if (simActive() && sim) {
+        if (sim.busy) return 'think';
+        const d = decideSim();
+        if (d.tone === 'bad') return 'alert';
+        if (d.action) return 'explain';
+        return sim.doses ? 'yay' : 'ok';
+      }
       const g = eco.garden;
       if (!g) return 'happy';
       if (Date.now() < eco.yayUntil && g.tone === 'ok') return 'yay';
@@ -2239,7 +2260,9 @@
 
     function closeEcoBubble() {
       if (eco.bubble === 'hello') localStorage.setItem('eco_seen', '1');
-      else if (eco.lastKey) {
+      else if (eco.bubble.startsWith('sim')) {
+        // Tawaran simulasi muncul lagi hanya jika isinya berubah
+      } else if (eco.lastKey) {
         // Masalah yang sama tidak dimunculkan lagi selama halaman ini terbuka
         const dismissed = JSON.parse(sessionStorage.getItem('eco_dismissed') || '[]');
         sessionStorage.setItem('eco_dismissed', JSON.stringify([...dismissed, eco.lastKey].slice(-20)));
@@ -2251,7 +2274,8 @@
 
     function maybeShowEcoBubble() {
       const g = eco.garden;
-      if (!g || tour || eco.panelOpen) return;
+      // Di simulasi, gelembung dipakai untuk tawaran tindakan ECO (lihat ecoSimUpdate)
+      if (!g || tour || eco.panelOpen || simActive()) return;
       if (!localStorage.getItem('eco_seen')) {
         if (eco.bubble !== 'hello') {
           showEcoBubble('hello', 'ok', 'Halo, saya ECO!', 'Saya membantu membaca kondisi kebun dan menyarankan tindakan. Mau tur singkat mengenal web ini?', '', [
@@ -2282,6 +2306,73 @@
       showEcoBubble('issue', tip.tone, tip.title, tip.say, tip.amount, actions);
     }
 
+    // ---------- ECO bertindak (SIMULASI) ----------
+    // ECO menawarkan tindakan dan baru menjalankan pompa tiruan setelah operator menjawab Ya.
+    // Tidak ada permintaan ke server atau alat. Versi asli nanti juga mewajibkan login operator.
+    const simActive = () => currentTab === 'mix' && !$('mixSim').hidden;
+    const SIM_OFFER = {
+      ab: (s, t) => `TDS ${Math.round(s.tds)} ppm, di bawah ${t.target_tds_min}. ECO akan menyalakan pompa Nutrisi A lalu Nutrisi B. Perkiraan TDS naik sekitar 200 ppm.`,
+      water: (s, t) => `TDS ${Math.round(s.tds)} ppm, di atas ${t.target_tds_max}. ECO akan menambah 1 liter air baku untuk mengencerkan.`,
+      up: (s, t) => `pH ${s.ph.toFixed(1)}, di bawah ${t.target_ph_min}. ECO akan menambah sedikit pH Up. Perkiraan pH naik 0,3.`,
+      down: (s, t) => `pH ${s.ph.toFixed(1)}, di atas ${t.target_ph_max}. ECO akan menambah sedikit pH Down. Perkiraan pH turun 0,3.`,
+    };
+
+    // Tidak: gelembung ditutup supaya tidak menutupi tombol manual, lalu tombol itu ditunjukkan
+    function declineSimOffer(action) {
+      if (!sim) return;
+      sim.declined = action;
+      ecoSimUpdate();
+      $('simStatus').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('simAction').focus({ preventScroll: true });
+      showToast(`Baik, silakan tekan "${SIM_ACTIONS[action].button}" sendiri.`);
+    }
+
+    function ecoSimUpdate() {
+      renderEcoButton();
+      if (!simActive()) {
+        // Keluar dari simulasi: kembali ke saran kebun yang asli
+        if (eco.simKey) {
+          if (eco.bubble.startsWith('sim')) hideEcoBubble();
+          eco.lastKey = null;
+          eco.simKey = '';
+          maybeShowEcoBubble();
+        }
+        return;
+      }
+      if (tour || eco.panelOpen) return;
+      let view;
+      if (!sim) {
+        view = ['sim-start', 'none', 'ECO siap bertindak (SIMULASI)', 'Pilih keadaan kebun di atas. ECO akan menawarkan tindakan, Anda tinggal menjawab Ya atau Tidak.', []];
+      } else if (sim.busy) {
+        view = ['sim-busy', 'none', 'ECO sedang bekerja (SIMULASI)', sim.busy, [{ label: 'Stop', fn: stopSimDose, primary: true }]];
+      } else {
+        const d = decideSim();
+        if (d.tone === 'bad') {
+          view = ['sim-block', 'bad', 'ECO tidak menyalakan pompa (SIMULASI)', `${d.text} Demi keamanan, ECO hanya bertindak jika sensor sehat dan masih dalam batas dosis.`, []];
+        } else if (d.action && sim.declined === d.action) {
+          view = null;
+        } else if (d.action) {
+          view = ['sim-offer', 'warn', `ECO mau bertindak (SIMULASI)`, `${SIM_OFFER[d.action](sim, activeTargets)} Lanjutkan?`, [
+            { label: 'Ya, lakukan', fn: () => runSimDose('eco'), primary: true },
+            { label: 'Tidak, saya sendiri', fn: () => declineSimOffer(d.action) },
+          ]];
+        } else {
+          view = ['sim-done', 'ok', sim.doses ? 'Selesai, larutan sudah ideal! (SIMULASI)' : 'Larutan sudah ideal (SIMULASI)',
+            sim.doses ? `Beres dalam ${sim.doses} dosis. Semua langkah tercatat di daftar di bawah.` : 'Tidak ada pompa yang perlu menyala.', []];
+        }
+      }
+      // Digambar ulang hanya jika isinya berubah, supaya tombol tidak berkedip
+      const key = view ? JSON.stringify(view.slice(0, 4)) + view[4].map((a) => a.label).join() : 'self';
+      if (key === eco.simKey) return;
+      eco.simKey = key;
+      if (!view) {
+        hideEcoBubble();
+        return;
+      }
+      const [kind, tone, title, text, actions] = view;
+      showEcoBubble(kind, tone, title, text, '', actions);
+    }
+
     function updateEco(garden, r) {
       const prev = eco.garden;
       if (prev && prev.issues.length && !prev.noData && garden.tone === 'ok') eco.yayUntil = Date.now() + 3 * 60 * 1000;
@@ -2301,6 +2392,9 @@
         hideEcoBubble();
         renderEcoSaran(true);
         if (!$('ecoChips').children.length) renderEcoChips();
+      } else if (simActive()) {
+        eco.simKey = '';
+        ecoSimUpdate();
       }
     }
 
